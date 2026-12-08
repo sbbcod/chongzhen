@@ -34,7 +34,7 @@ function portrait(c,big){
 const facTag=f=>`<span class="ftag" style="background:${FACTIONS[f].col}">${FACTIONS[f].n}</span>`;
 const statLine=c=>`<span class="sl">政<b>${c.zheng}</b> 财<b>${c.cai}</b> 军<b>${c.jun}</b> 谋<b>${c.mou}</b></span>`;
 const traitTags=c=>c.traits.map(t=>`<span class="tr ${TRAITS[t]?.c||''}" data-tip="trait:${t}">${t}</span>`).join('');
-const loyShown=c=>c.traits.includes('善揣上意')?Math.min(99,c.loy+30):c.loy;
+const loyShown=c=>c.seen!=null&&G.day-c.seen<360?c.loy:c.traits.includes('善揣上意')?Math.min(99,c.loy+30):c.loy;
 const stName=c=>c.st==='dead'?(c.how||'已故'):c.st==='jail'?'系狱':c.st==='retired'?'致仕':c.st==='defected'?'叛降':c.st==='unborn'?'未出':c.off?OFF[c.off].n:c.army!=null?`领${army(c.army)?.n||'军'}`:'在野';
 
 /* ---------- 顶栏 ---------- */
@@ -47,14 +47,14 @@ function updateTop(){
   $('#r-susp').textContent=G.susp.toFixed(0);$('#r-susp').classList.toggle('neg',G.susp>60);
   $('#r-mor').textContent=avgMor().toFixed(0);
   const men=G.armies.filter(a=>a.side===1).reduce((s,a)=>s+a.men,0);$('#r-army').textContent=menStr(men);
-  $('#date').textContent=`${dateStr()} ${G.d}日`;
+  const se=season();$('#date').textContent=`${dateStr()} ${G.d}日${se==='冬'?' · 严冬':se==='雨'?' · 梅雨':''}`;
   document.querySelectorAll('#speed button').forEach(b=>b.classList.toggle('on',b.dataset.s==='0'?G.paused:(!G.paused&&+b.dataset.s===G.speed)));
   $('#paused').style.display=G.paused&&!modalOpen()&&!G.over&&G.started?'block':'none';
 }
 const TIPS={
   tre:()=>{const L=G.ledger;return`<b>太仓银（国库）</b><br>${Object.entries(L.in).map(([k,v])=>`${k} <span class="g">+${fmtW(v)}</span>`).join('<br>')}<br>${Object.entries(L.out).map(([k,v])=>`${k} <span class="r">−${fmtW(v)}</span>`).join('<br>')}<br><span class="m">单位：万两/月。国库为负则各军欠饷。</span>`;},
   privy:()=>{const L=G.ledger;return`<b>内帑（皇帝私库）</b><br>${Object.entries(L.pin).map(([k,v])=>`${k} <span class="g">+${fmtW(v)}</span>`).join('<br>')}<br>${Object.entries(L.pout).map(([k,v])=>`${k} <span class="r">−${fmtW(v)}</span>`).join('<br>')}<br><span class="m">可在「国库」中拨充太仓。</span>`;},
-  auth:()=>`<b>皇威</b><br>天子的威望。影响各派好感、改革阻力、赋税。<br>胜仗、惩贪会提升；败仗、流寇、欠饷会削弱。`,
+  auth:()=>`<b>皇威</b><br>天子的威望。影响各派好感、改革阻力、赋税。<br>胜仗、惩贪会提升；败仗、流寇、欠饷会削弱。<br><b>政令到位率 ${Math.round(execRate()*100)}%</b>：赈银、募兵、抄家所得能落实多少，取决于皇威与吏治。`,
   energy:()=>`<b>精力</b><br>每道旨意都要耗费精力（任免 4、改革 5、国策 3、赈济 4……）。<br>每月恢复：${[16,10,4][G.pol.qin]}（取决于国策「勤政」）。<br>低于 15 时健康会下降。健康 ${G.health.toFixed(0)}`,
   susp:()=>`<b>猜忌</b><br>屡遭败绩与背叛，你会越来越难以信人。<br>猜忌高时百官忠诚下降，深夜会生出疑心。`,
   mor:()=>`<b>天下民心</b>（按人口加权）<br>${Object.entries(G.prov).sort((a,b)=>a[1].mor-b[1].mor).slice(0,5).map(([z,p])=>`${z} ${p.mor.toFixed(0)}`).join('<br>')}<br><span class="m">低于 35 的省份会生民变。</span>`,
@@ -62,7 +62,7 @@ const TIPS={
 };
 
 /* ---------- 左侧政务 ---------- */
-const TABS=[['court','朝廷'],['fin','国库'],['ref','改革'],['mil','军务'],['prov','天下'],['pol','国策'],['shi','史册']];
+const TABS=[['court','朝廷'],['ren','群臣'],['zhao','诏令'],['fin','国库'],['ref','改革'],['mil','军务'],['prov','天下'],['pol','国策'],['shi','史册']];
 function openTab(k){drawerTab=drawerTab===k?null:k;document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.k===drawerTab));renderDrawer();}
 function renderDrawer(){
   const D=$('#drawer');if(!drawerTab||!G){D.classList.add('off');return;}D.classList.remove('off');
@@ -71,19 +71,21 @@ function renderDrawer(){
   D.querySelector('.body').scrollTop=st;
 }
 const RENDER={
+  ren(){return renderPeople();},
+  zhao(){return renderEdicts();},
   court(){
     let h='';const groups=[...new Set(OFFICES.map(o=>o.g))];
     for(const g of groups){h+=`<h5>${g}</h5>`;
       for(const o of OFFICES.filter(o=>o.g===g)){const c=chById(G.off[o.id]);
-        h+=`<div class="orow">${portrait(c)}<div class="oi"><div class="on">${o.n}<span class="m" data-tip="off:${o.id}">ⓘ</span></div>
-          ${c?`<div>${c.n} ${facTag(c.f)} <span class="m">${G.y-c.born}岁</span></div><div>${statLine(c)} 忠 ${bar(loyShown(c),100,tone2(loyShown(c)))}</div><div class="trs">${traitTags(c)}</div>`:'<div class="m">空缺</div>'}</div>
+        h+=`<div class="orow"><span ${c?`class="clk" onclick="charSheet(${c.id})"`:''}>${portrait(c)}</span><div class="oi"><div class="on">${o.n}<span class="m" data-tip="off:${o.id}">ⓘ</span></div>
+          ${c?`<div><a class="clk" onclick="charSheet(${c.id})">${c.n}</a>${c.sword?' <span class="r">剑</span>':''} ${facTag(c.f)} <span class="m">${G.y-c.born}岁</span></div><div>${statLine(c)} 忠 ${bar(loyShown(c),100,tone2(loyShown(c)))}</div><div class="trs">${traitTags(c)}</div>`:'<div class="m">空缺</div>'}</div>
           <div class="ob"><button class="sm" onclick="pickFor('${o.id}')">${c?'更换':'任命'}</button>${c?`<button class="sm alt" onclick="dismissAsk('${o.id}')">罢免</button>`:''}</div></div>`;}}
     h+=`<h5>派系</h5><div class="facs">`;
     for(const f in FACTIONS){const n=G.chars.filter(c=>c.f===f&&c.off).length;
       h+=`<div class="fr" data-tip="fac:${f}">${facTag(f)} <span>好感</span>${bar(G.fac[f].op,100,tone2(G.fac[f].op))}<b>${G.fac[f].op.toFixed(0)}</b><span class="m">在朝 ${n}</span></div>`;}
     h+=`</div><p class="hint">好感低于 28 的派系会交章弹劾政敌；反对派好感低于 35 时，相关改革推行减慢。</p>`;
     const jail=G.chars.filter(c=>c.st==='jail');
-    if(jail.length)h+=`<h5>诏狱</h5>`+jail.map(c=>`<div class="orow">${portrait(c)}<div class="oi"><div>${c.n} ${facTag(c.f)}</div><div class="m">${c.note}</div></div><div class="ob"><button class="sm" onclick="release(${c.id})">赦出</button></div></div>`).join('');
+    if(jail.length)h+=`<h5>诏狱</h5>`+jail.map(c=>`<div class="orow clk" onclick="charSheet(${c.id})">${portrait(c)}<div class="oi"><div>${c.n} ${facTag(c.f)}</div><div class="m">${c.note}</div></div><div class="ob"><button class="sm" onclick="event.stopPropagation();release(${c.id})">赦出</button></div></div>`).join('');
     return h;},
   fin(){
     const L=G.ledger,net=L.tin-L.tout;
@@ -150,6 +152,7 @@ function armyRow(a){
     <div class="r2">${menStr(a.men)}<div>${bar(a.mor,100,tone2(a.mor))}</div></div></div>`;
 }
 function missionText(a){
+  if(a.pend)return`<span class="m">旨意在途（${a.pend.due-G.day} 日）</span>`;
   if(inBattle(a))return'<span class="r">交战</span>';
   if(a.rout>0)return'<span class="r">溃退</span>';
   if(G.cs[a.at].siege&&G.cs[a.at].siege.side===a.side)return`围城 ${G.cs[a.at].siege.prog.toFixed(0)}%`;
@@ -198,6 +201,9 @@ function alerts(){
   for(const z in G.prov){const p=G.prov[z];if(p.grain<15)A.push(['r',`${z}饥荒`,'prov:'+z]);else if(p.mor<35)A.push(['y',`${z}民变将起`,'prov:'+z]);}
   const vac=OFFICES.filter(o=>o.g!=='督抚'&&o.id!=='qintian'&&G.off[o.id]==null).length;if(vac)A.push(['y',`${vac} 个要职空缺`,'court']);
   for(const t in TRACK)if(!G.ref.act[t]&&G.ref.offer[t].length)A.push(['b',`${TRACK[t].n}改革待议`,'ref']);
+  for(const a of G.armies)if(a.side===1&&a.sup!=null&&a.sup<25)A.push([a.sup<=0?'r':'y',`${a.n}${a.sup<=0?'粮尽':'粮草将尽'}`,'cell:'+a.at]);
+  if(G.emp){const e=army(G.emp.army);if(e)A.push(['b',`御驾在${CELLS[e.at].name}`,'cell:'+e.at]);}
+  if(G.peace)A.push(['b',`和约尚余 ${Math.ceil((G.peace.until-G.day)/30)} 月`,'zhao']);
   if(G.energy<20)A.push(['y','精力不济','']);
   if(G.health<50)A.push(['r','龙体欠安','']);
   return A;
@@ -228,15 +234,19 @@ function refreshSel(){
 function armyCard(a){
   const S=SIDE[a.side],c=a.side===1?chById(a.lead):null;
   let h=`<div class="ch"><span class="sw" style="background:${S.seal}"></span><b>${a.side===1?a.n:leaderName(a)+(a.side===3?'部':'')}</b><span class="m">${a.side===2?G.jin.name:S.n}</span><button class="x" onclick="selectArmy(null)">×</button></div>`;
-  if(a.side===1)h+=`<div class="lead">${portrait(c)}<div>${c?`<b>${c.n}</b> ${facTag(c.f)}<div>${statLine(c)}</div><div class="trs">${traitTags(c)}</div>`:'<span class="m">无主将（战力 −）</span>'}</div><button class="sm" onclick="pickLeader(${a.id})">换将</button></div>`;
+  if(a.side===1)h+=`<div class="lead"><span ${c?`class="clk" onclick="charSheet(${c.id})"`:''}>${portrait(c)}</span><div>${c?`<b class="clk" onclick="charSheet(${c.id})">${c.n}</b>${c.sword?' <span class="r">持尚方宝剑</span>':''} ${facTag(c.f)}<div>${statLine(c)}</div><div class="trs">${traitTags(c)}</div>`:'<span class="m">无主将（战力 −）</span>'}</div><button class="sm" onclick="pickLeader(${a.id})">换将</button></div>`;
   else h+=`<div class="m">首领：${leaderName(a)}</div>`;
   h+=`<div class="kv"><span>兵</span><b>${menStr(a.men)}</b><span>战力</span><b>${power(a).toFixed(1)}</b></div>
     <div class="kv"><span>训练</span>${bar(a.q,100,tone2(a.q))}<span>士气</span>${bar(a.mor,100,tone2(a.mor))}</div>
-    <div class="m">${CELLS[a.at].name} · ${missionText(a)}${a.disobey?' · <span class="r">跋扈不奉调</span>':''}${a.arrears?` · <span class="r">欠饷 ${a.arrears} 月</span>`:''}</div>`;
-  if(a.side===1){const z=CELLS[a.at].zone;
+    ${a.side===1&&a.sup!=null?`<div class="kv"><span>粮草</span>${bar(a.sup,100,tone2(a.sup))}<span class="m">${G.cs[a.at].o===1?'境内就食':`每日 −${supplyDrain(a,a.at).toFixed(1)}，约支 ${Math.floor(a.sup/supplyDrain(a,a.at))} 日`}</span></div>`:''}
+    <div class="m">${CELLS[a.at].name}（${RUGN[RUG[a.at]]}）· ${missionText(a)}${a.disobey?' · <span class="r">跋扈不奉调</span>':''}${a.arrears?` · <span class="r">欠饷 ${a.arrears} 月</span>`:''}${G.emp&&G.emp.army===a.id?' · <span class="g">御驾在此</span>':''}</div>`;
+  if(a.side===1){const z=CELLS[a.at].zone,sg=G.cs[a.at].siege,mates=G.armies.filter(b=>b!==a&&b.side===1&&b.at===a.at).length;
+    if(sg&&sg.side===1)h+=`<div class="btns"><span class="m">攻城方略：</span><button class="sm ${sg.mode!=='gong'?'on':''}" onclick="setSiegeMode(${a.id},'wei')">围困（约 ${siegeDays(a,a.at,'wei')} 日，少伤亡）</button><button class="sm ${sg.mode==='gong'?'on':''}" onclick="setSiegeMode(${a.id},'gong')">强攻（约 ${siegeDays(a,a.at,'gong')} 日，伤亡重）</button></div>`;
     h+=`<div class="btns">${z in G.prov?`<button class="sm ${a.mis.k==='guard'?'on':''}" onclick="setGuard(${a.id})">镇守${z}</button>`:''}<button class="sm ${a.mis.k==='hold'&&!a.path.length?'on':''}" onclick="setHold(${a.id})">驻守</button>
+      <button class="sm" onclick="doSplit(army(${a.id}))">分兵</button>${mates?`<button class="sm" onclick="doMerge(army(${a.id}))">合兵（${mates} 支）</button>`:''}
       <button class="sm" onclick="doReinforce(army(${a.id}),1)">补员 1 万（${fmtW(recruitCost(z))}）</button><button class="sm alt" onclick="doDisband(army(${a.id}))">裁撤</button></div>
-      <p class="hint">右键地图：调往该处；右键敌军：进剿。月饷 ${fmtW(armyPay(a))} 万两。</p>`;}
+      <div class="btns">${G.emp&&G.emp.army===a.id?`<button class="sm" onclick="doHuiluan()">回銮京师</button>`:!G.emp&&stepsBetween(a.at,KINGS,3)<=2?`<button class="sm gold" onclick="doQinzheng(army(${a.id}))">御驾亲征（精力 10）</button>`:''}</div>
+      <p class="hint">右键地图：调往该处；右键敌军：进剿；右键敌城：攻城。出了本朝疆土就要耗随军粮草，攻下沿途城池可续粮道。离御前越远，旨意送到越慢。月饷 ${fmtW(armyPay(a))} 万两。</p>`;}
   if(a.side===3)h+=`<div class="btns"><button class="sm" onclick="doZhaofu(army(${a.id}))">招抚（${fmtW(a.men*6)} 万两）</button><button class="sm" onclick="sendHunt(${a.id})">遣最近官军进剿</button></div>`;
   if(a.side===2&&a.raid)h+=`<p class="hint">入塞劫掠之师，${Math.max(0,Math.ceil((a.raid.until-G.day)/30))} 月后出塞。</p>`;
   return h;
@@ -244,7 +254,7 @@ function armyCard(a){
 function setGuard(id){const a=army(id);a.mis={k:'guard',z:CELLS[a.at].zone};a.path=[];refreshSel();renderOutliner();}
 function setHold(id){const a=army(id);a.mis={k:'hold'};a.path=[];refreshSel();renderOutliner();}
 function sendHunt(id){const t=army(id);const m=G.armies.filter(a=>a.side===1&&!a.disobey).map(a=>({a,d:stepsBetween(a.at,t.at,12)})).sort((x,y)=>x.d-y.d)[0];
-  if(!m){toast('无兵可遣');return;}orderMove(m.a,t.at,{k:'hunt',t:t.id});logMsg(`命${m.a.n}进剿${leaderName(t)}`,'ming');refreshSel();}
+  if(!m){toast('无兵可遣');return;}issueOrder(m.a,t.at,{k:'hunt',t:t.id});logMsg(`命${m.a.n}进剿${leaderName(t)}`,'ming');refreshSel();}
 function provCard(z,cell){
   const p=G.prov[z],c=cell!=null?CELLS[cell]:null,s=cell!=null?G.cs[cell]:null;
   let h=`<div class="ch"><b>${z}</b><span class="m">${p?`${(p.pop/100).toFixed(1)} 百万口`:'化外'}</span><button class="x" onclick="selectProv(null)">×</button></div>`;
@@ -287,6 +297,7 @@ function chooseOpt(i){const c=G.cur;if(!c)return;const o=c.opts[i];closeSheet();
 /* ---------- 结局 ---------- */
 const ENDS={
   fall:{t:'煤 山',s:'京师陷落。你登上煤山，望见紫禁城火光四起。\n「朕非亡国之君，诸臣皆亡国之臣。」——历史终究没有放过你。',lose:1},
+  tumu:{t:'蒙 尘',s:'御营大溃，你被乱军裹挟而去。\n两百年前土木堡的旧事，在你身上又演了一遍——只是这一回，没有于谦了。',lose:1},
   sick:{t:'崩 殂',s:'宵衣旰食，积劳成疾。你没有死在煤山，而是死在了堆满奏章的御案前。\n大明，还要再撑多久？',lose:1},
 };
 function showEnd(k){
@@ -358,7 +369,8 @@ $('#t-how').onclick=()=>{$('#title').classList.add('off');openSheet(`<div class=
   <p>· <b>国库</b>：太仓银按月进出。入不敷出，各军就欠饷；欠饷三月，就会哗变。内帑是你的私房钱。</p>
   <p>· <b>改革</b>：军政、财政、民生三系，各从三道奏议里择一推行——番薯、西洋大炮、开海、清丈……你的现代知识在这里。</p>
   <p>· <b>天下</b>：各省有民心、存粮、灾荒、吏治、兼并。小冰河期旱蝗不断，存粮见底就生民变。赈济、蠲免、募兵、修城都在地图上点省份。</p>
-  <p>· <b>军务</b>：点地图上的军旗选中军团，<b>右键</b>地图调动，右键敌军进剿。打仗自动结算，看兵力、训练、士气、将领与城防。「镇守」会自行清剿辖省之敌。</p>
+  <p>· <b>军务</b>：点军旗选中军团，<b>右键</b>任何地方调兵——行军、进剿、攻城，连出关直捣盛京都行。但要算粮道：出了本朝疆土，随军粮草一天天见底；冬天的关外会冻死人；山地走得慢、守方占便宜；旨意要靠驿马送到军前。胜算太低时将领会上疏请缓，你可以准奏、严旨催战，或赐尚方宝剑。也可以<b>御驾亲征</b>。</p>
+  <p>· <b>群臣 · 诏令</b>：对任何人下旨——召对、赏赐、廷杖、下狱、抄家、处斩。对天下下诏——罪己、勋戚输饷、查抄晋商、遣税监、与后金密议和款。一言立效，代价随后就到。</p>
   <p>· <b>史册</b>：你记得的历史。提前布防，或让它不再发生。</p>
   <p>· 京师陷落、或你积劳而崩，即告失败。撑过甲申（1644），便改写了结局。</p></div>
   <div class="foot"><span></span><button class="btn" onclick="closeSheet();$('#title').classList.remove('off')">知 道 了</button></div>`);};

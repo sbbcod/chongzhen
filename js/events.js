@@ -84,7 +84,7 @@ const EV={
       {t:'调毛文龙入京任闲职',d:'毛文龙去职入京 · 东江兵士气 −15 · 精力 −5',mod:'改变历史',
         fx(){const m=ch('毛文龙');const a=army(m.army);if(a)assignLeader(a,null);m.st='idle';if(a)a.mor-=15;G.energy-=5;}},
     ]},
-  jisi:{kick:'崇祯二年冬 · 蓟镇',title:'己巳之变',cond:()=>!G.flags.jinDead,
+  jisi:{raid:1,kick:'崇祯二年冬 · 蓟镇',title:'己巳之变',cond:()=>!G.flags.jinDead,
     text:()=>`急报！皇太极亲率八旗绕道蒙古，破龙井关、大安口，遵化告急——兵锋直指京师！<br>京营不堪一战。离京师最近的大军，在宁远、大同、蓟州。`,
     fore:'史载：袁崇焕千里回援，战于广渠门；后金退兵后，帝中反间计，下袁于狱。',
     opts:()=>[
@@ -103,7 +103,7 @@ const EV={
       {t:'朕知此乃反间',d:'袁崇焕忠诚 +15 · 浙党好感 −12 · 猜忌 −5',mod:'改变历史',
         fx(){ch('袁崇焕').loy+=15;facShift('zd',-12);G.susp-=5;}},
     ]},
-  dalinghe:{kick:'崇祯四年 · 锦州',title:'大凌河之役',cond:()=>!G.flags.jinDead&&G.cs[CID['锦州']].o===1,
+  dalinghe:{raid:1,kick:'崇祯四年 · 锦州',title:'大凌河之役',cond:()=>!G.flags.jinDead&&G.cs[CID['锦州']].o===1,
     text:()=>`祖大寿督兵修筑大凌河城，城未完工，皇太极即率大军围之。<br>锦州一线，又将是一场血战。`,
     fore:'史载：援军屡败，城中人相食，祖大寿降后又逃回锦州。',
     opts:()=>[
@@ -141,7 +141,7 @@ const EV={
     text:()=>`皇太极在盛京即皇帝位，改国号为「大清」，改元崇德。朝鲜使臣拒不下拜。<br>他不再是一个部落的汗，而是与你并立的天子。`,
     fore:'史载：同年阿济格入塞，掠京畿。',
     opts:()=>[{t:'诏告天下：虏酋僭号',d:'后金更名为清 · 清军战力 +6% · 皇威 +2',fx(){G.jin.name='清';G.jin.mult+=.1;G.auth+=2;}}]},
-  bingzi:{kick:'崇祯九年 · 喜峰口',title:'丙子入塞',cond:()=>!G.flags.jinDead,
+  bingzi:{raid:1,kick:'崇祯九年 · 喜峰口',title:'丙子入塞',cond:()=>!G.flags.jinDead,
     text:()=>`${G.jin.name}将阿济格率军自喜峰口入塞，连破昌平、宝坻，京畿震动。`,
     fore:'史载：兵部尚书张凤翼畏战不前，事后服毒自尽。',
     opts:()=>[
@@ -155,7 +155,7 @@ const EV={
       {t:'准 · 加征剿饷',d:'开征剿饷（可在国策中停征）',note:'史载如此',fx(){G.pol.jiao=1;}},
       {t:'不准 · 民力已竭',d:'东林好感 +6',fx(){facShift('dl',6);}},
     ]},
-  wuyin:{kick:'崇祯十一年 · 墙子岭',title:'戊寅之变',cond:()=>!G.flags.jinDead,
+  wuyin:{raid:1,kick:'崇祯十一年 · 墙子岭',title:'戊寅之变',cond:()=>!G.flags.jinDead,
     text:()=>`${G.jin.name}多尔衮、岳托分两路入塞，深入畿辅，转掠山东。`,
     fore:'史载：卢象升战死巨鹿；清兵破济南，俘德王，掠人口四十余万。',
     opts:()=>[
@@ -180,7 +180,7 @@ const EV={
       {t:'令福王助饷十万',d:'太仓 +60 · 河南民心 +8 · 勋戚好感 −15',mod:'改变历史',fx(){G.tre+=60;G.prov['河南'].mor+=8;facShift('xq',-15);}},
       {t:'不扰宗藩',d:'无事发生',note:'史载如此',fx(){}},
     ]},
-  songjin:{kick:'崇祯十四年 · 松山',title:'松锦决战',cond:()=>!G.flags.jinDead&&(G.cs[CID['锦州']].o===1||G.cs[CID['宁远']].o===1),
+  songjin:{raid:1,kick:'崇祯十四年 · 松山',title:'松锦决战',cond:()=>!G.flags.jinDead&&(G.cs[CID['锦州']].o===1||G.cs[CID['宁远']].o===1),
     text:()=>`皇太极倾国而来，围锦州。蓟辽总督洪承畴率八总兵、十三万大军出关救援。`,
     fore:'史载：明军溃于松山，洪承畴被俘降清，祖大寿以锦州降。关外只剩宁远孤城。',
     opts:()=>[
@@ -261,6 +261,33 @@ const EV={
           const t=ch('汤若望');if(t.st==='unborn')t.st='idle';facShift('dl',-4);}},
       {t:'婉拒',d:'',fx(){}},
     ]},
+  /* ——————————————— 兵事 ——————————————— */
+  plea:{kick:'军前奏疏',title:'请缓进兵',
+    text:c=>{const a=army(c.a),l=a&&chById(a.lead),t=CELLS[c.cell];if(!a||!l)return'军情已变。';
+      return`${l.n}自${CELLS[a.at].name}上疏：「${t.name}之敌势大，我军${menStr(a.men)}，${oddsText(c.r)}。臣请暂缓进兵，待援军齐集、粮草充足，再图进取。」<br>将在外，君命有所不受——但你是皇帝。`;},
+    fore:'史载：松锦之战，崇祯与兵部陈新甲屡催洪承畴速战，十三万大军溃于松山。',
+    opts:c=>{const a=army(c.a),l=a&&chById(a.lead);if(!a||!l)return[{t:'知道了',d:'',fx(){}}];return[
+      {t:'准奏 · 持重缓进',d:'取消此令',fx(){logMsg(`准${l.n}所请，暂缓进兵`,'dim');}},
+      {t:'严旨催战',d:`照旨进兵 · ${l.n}忠诚 −10 · 全军士气 −6`,fx(){l.loy-=10;a.mor=Math.max(5,a.mor-6);issueOrder(a,c.cell,c.mis);logMsg(`严旨催${l.n}进兵${CELLS[c.cell].name}`,'ming');}},
+      {t:`赐${l.n}尚方宝剑 · 准其便宜行事`,d:`照旨进兵 · 此后不再请缓 · 战力 +10% · 皇威 −2`,fx(){giveSword(l);issueOrder(a,c.cell,c.mis);}},
+    ];}},
+  balk:{kick:'军前',title:'拥兵逗留',
+    text:c=>{const a=army(c.a),l=a&&chById(a.lead);return a&&l?`旨意到了${a.n}，${l.n}却按兵不动，只回奏说「粮饷未齐，士卒疲敝」。<br>他手里有${menStr(a.men)}兵，朝中都知道，这支兵只听他的。`:'军情已变。';},
+    opts:c=>{const a=army(c.a),l=a&&chById(a.lead);if(!a||!l)return[{t:'知道了',d:'',fx(){}}];return[
+      {t:'严旨切责',d:'皇威 −2 · 六成可能奉诏进兵 · 不从则其忠诚 −5',fx(){G.auth-=2;if(rnd()<.6){issueOrder(a,c.cell,c.mis);logMsg(`${l.n}惶恐奉诏`,'ming');}else{l.loy-=5;logMsg(`${l.n}依旧逗留不进`,'bad');toast(`${l.n} 抗命`);}}},
+      {t:`夺${l.n}兵权`,d:'调其回京 · 全军士气 −20 · 实务派好感 −5 · 若其忠诚极低，可能挟兵投敌',
+        fx(){if(l.defect&&l.loy<25&&rnd()<.35){l.st='defected';G.jin.pool+=a.men*.5;logMsg(`${l.n}闻夺兵权，挟部众投${G.jin.name}`,'bad');toast(`${l.n} 叛降`);removeArmy(a);return;}
+          assignLeader(a,null);a.mor-=20;facShift('wd',-5);l.loy-=15;logMsg(`夺${l.n}兵权`,'ming');}},
+      {t:'作罢',d:'',fx(){}},
+    ];}},
+  peaceLeak:{kick:'朝野哗然',title:'和议泄露',
+    text:()=>`与${G.jin.name}私下议和的密函，不知怎的流到了外廷。科道言官群起交章：「堂堂天朝，岂可与建虏言和！此秦桧之事也！」`,
+    fore:'史载：崇祯十五年，兵部尚书陈新甲主持对清和议，家童误将密函当塘报发抄，举朝哗然。帝不认账，斩陈新甲于市。',
+    opts:()=>{const b=chById(G.off.bing);return[
+      ...(b?[{t:`归罪兵部尚书${b.n} · 斩之`,d:`${b.n}伏诛 · 皇威 −5 · 和议作罢`,note:'史载如此',fx(){killChar(b,'坐主和议，弃市');G.auth-=5;G.peace=null;}}]:[]),
+      {t:'坦然承认 · 和议照旧',d:'皇威 −15 · 东林好感 −20（此后持续不满）· 和约继续',mod:'改变历史',fx(){G.auth-=15;facShift('dl',-20);G.peace.known=1;}},
+      {t:'撕毁和约',d:'皇威 −6 · 和议作罢',fx(){G.auth-=6;G.peace=null;}},
+    ];}},
   jinFall:{kick:'捷报',title:'犁庭扫穴',text:()=>`王师攻克盛京，${G.jin.name}社稷倾覆！<br>自萨尔浒以来二十余年的辽东之患，一朝而平。`,
     opts:()=>[{t:'告庙献俘',d:'皇威大振',fx(){G.auth=100;}}]},
 };
@@ -309,7 +336,7 @@ function checkEvents(){
     if(G.ev[h.id])continue;
     const t=h.y*12+h.m;if(now<t)continue;
     const E=EV[h.id];
-    if(!E.cond||E.cond()){G.ev[h.id]='occ';queueEvent(h.id);}
+    if((!E.cond||E.cond())&&!(E.raid&&G.peace)){G.ev[h.id]='occ';queueEvent(h.id);}
     else if(now>=t+(h.wait||0)){G.ev[h.id]='chg';logMsg(`史书改写：「${E.title}」未如史载`,'good');}
   }
   if(G.flags.kongDue&&G.day>=G.flags.kongDue&&!G.ev.kongJin2){G.ev.kongJin2=1;if(army(G.flags.kong))queueEvent('kongJin');}
