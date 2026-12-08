@@ -8,7 +8,7 @@
      欠得越久越要逃亡、劫掠、哗变。
    ========================================================= */
 const FOOD_CAP=60;
-const MIX0={1:{b:.6,q:.25,h:.15},2:{b:.35,q:.6,h:.05},3:{b:.8,q:.2,h:0}};
+const MIX0={1:{b:.6,q:.25,h:.15},2:{b:.35,q:.6,h:.05},3:{b:.8,q:.2,h:0},4:{b:.1,q:.85,h:.05},5:{b:.6,q:.1,h:.3},6:{b:.55,q:0,h:.45},7:{b:.9,q:.05,h:.05}};
 const MIXN={b:'步',q:'骑',h:'火'};
 const RECRUIT={b:{n:'步卒',mix:{b:.85,q:.05,h:.1},k:1,days:60,d:'便宜、成军快，山地、守城得力'},
   q:{n:'骑兵',mix:{b:.15,q:.8,h:.05},k:2,days:90,d:'平原冲阵、追亡逐北；饷银近倍，须边地有马'},
@@ -36,8 +36,8 @@ function fieldMul(a,cell,stance,wall){const f=fieldParts(a,cell,stance,wall);ret
 function hostileCells(){const s=new Set();for(const b of G.armies)if(hostile(1,b.side)&&b.rout<=0)s.add(b.at);return s;}
 function supplyLine(a,from,HC){
   HC=HC||hostileCells();const start=from??a.at;
-  const depot=i=>G.cs[i].o===1&&!HC.has(i)&&!(G.cs[i].siege&&G.cs[i].siege.side!==1);
-  const pass=i=>!HC.has(i)&&(G.cs[i].o===0||(G.cs[i].o!==1&&G.cs[i].gar<.5));
+  const depot=i=>(G.cs[i].o===1||isAlly(1,G.cs[i].o))&&!HC.has(i)&&!(G.cs[i].siege&&G.cs[i].siege.side!==1);   // 盟邦境内亦可就食
+  const pass=i=>!HC.has(i)&&(G.cs[i].o===0||!hostile(1,G.cs[i].o)||G.cs[i].gar<.5);
   if(depot(start))return{d:0,path:[start]};
   const prev=new Map([[start,-1]]);let fr=[start];
   for(let d=1;d<=6;d++){const nx=[];
@@ -58,7 +58,7 @@ function supplyTick(){
   for(const a of G.armies){if(a.side!==1)continue;if(a.food==null)a.food=FOOD_CAP;
     const L=supplyLine(a,null,HC);a.line=L?{d:L.d,path:L.path}:null;
     const s=G.cs[a.at],z=CELLS[a.at].zone,p=G.prov[z],eat=dailyEat(a,a.at);
-    if(L&&L.d===0){const local=!p||p.grain>=10;a.food=Math.min(FOOD_CAP,a.food-eat+(local?8:2.5));if(p)p.grain=Math.max(0,p.grain-a.men*.003);}
+    if(L&&L.d===0){const local=!p||p.grain>=10;if(s.o!==1&&a.food<FOOD_CAP&&!a.allyFed){a.allyFed=1;logMsg(`${a.n}在${SIDE[s.o].n}境内就食`,'dim');}a.food=Math.min(FOOD_CAP,a.food-eat+(local?8:2.5));if(p)p.grain=Math.max(0,p.grain-a.men*.003);}
     else{let got=L?lineGive(L.d):0;
       if(s.o!==1&&s.o!==0&&!(s.sack>0))got+=.25;            // 因粮于敌
       a.food=Math.min(FOOD_CAP,a.food-eat+got);
@@ -172,7 +172,7 @@ function armyLogi(a){
   h+=`<div class="btns"><span class="m">军饷 月 ${fmtW(armyPay(a))} 万两：</span>${PAYLV.map((p,i)=>`<button class="sm ${i===lv?'on':''}" onclick="setPayLv(${a.id},${i})" data-tip="pay${i}">${p.n}</button>`).join('')}</div>`;
   if(a.owe>0)h+=`<div class="owe"><span class="r">欠饷 ${a.arrears} 月 · 共 ${fmtW(a.owe)} 万两</span>${a.arrears>=3?' <span class="r">— 随时哗变！</span>':a.arrears>=2?' <span class="y">— 士卒逃亡</span>':''}
     <div class="btns"><button class="sm" onclick="doBuxiang(${a.id},'tre')">太仓补发</button><button class="sm gold" onclick="doBuxiang(${a.id},'privy')">内帑补发</button></div></div>`;
-  h+=`<div class="btns"><button class="sm gold" onclick="doKaojun(${a.id})" data-tip="kao">犒赏三军（内帑 ${fmtW(kaoCost(a))}）</button></div>`;
+  h+=`<div class="btns"><button class="sm gold" onclick="doKaojun(${a.id})" data-tip="kao">犒赏三军（内帑 ${fmtW(kaoCost(a))}）</button>${G.dip&&G.dip.cannons>0?`<button class="sm" onclick="doFitCannon(${a.id})">配红夷炮（存 ${G.dip.cannons}）</button>`:''}</div>`;
   return h;
 }
 const WAR_TIP={

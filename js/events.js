@@ -8,7 +8,7 @@ const findArmy=n=>G.armies.find(a=>a.side===1&&a.n===n);
 const kouMen=()=>G.armies.filter(a=>a.side===3).reduce((s,a)=>s+a.men,0);
 const alive=n=>{const c=ch(n);return c&&c.st!=='dead'&&c.st!=='defected'&&c.st!=='jail';};
 function rallyTo(cell,n=3){
-  const cand=G.armies.filter(a=>a.side===1&&a.at!==cell&&!a.disobey&&CELLS[a.at].zone!=='辽西'&&CELLS[a.at].name!=='山海关').map(a=>({a,d:stepsBetween(a.at,cell,10)})).filter(x=>x.d<=9)
+  const cand=G.armies.filter(a=>a.side===1&&a.at!==cell&&!a.disobey&&!a.navy&&CELLS[a.at].zone!=='辽西'&&CELLS[a.at].name!=='山海关').map(a=>({a,d:stepsBetween(a.at,cell,10)})).filter(x=>x.d<=9)
     .sort((x,y)=>power(y.a)/(1+y.d*.3)-power(x.a)/(1+x.d*.3)).slice(0,n);
   for(const{a}of cand)orderMove(a,cell,{k:'move',t:cell});
   return cand.map(x=>x.a.n);

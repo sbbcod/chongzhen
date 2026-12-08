@@ -84,7 +84,7 @@ function renderStatic(){
 }
 let terr=[],terrKey='';
 function rebuildTerritory(){
-  terr=[0,1,2,3].map(()=>({fill:new Path2D(),border:new Path2D(),n:0}));
+  terr={};for(const k of SIDES)terr[k]={fill:new Path2D(),border:new Path2D(),n:0};
   for(const c of CELLS){const o=G.cs[c.id].o,T=terr[o];T.n++;T.fill.addPath(c.path);
     for(const e of c.edges){const nb=e.j>=0?G.cs[e.j]:null;if(nb&&nb.o===o)continue;
       e.pts.forEach((p,i)=>i?T.border.lineTo(p.x,p.y):T.border.moveTo(p.x,p.y));}}
@@ -111,7 +111,7 @@ function draw(now){
   ctx.lineJoin='round';ctx.lineCap='round';
   const tk=G.cs.map(s=>s.o).join('');if(tk!==terrKey){rebuildTerritory();terrKey=tk;}
   if(!patJ){patJ=ctx.createPattern(hatchJ,'repeat');patS=ctx.createPattern(hatchS,'repeat');}
-  for(let f=0;f<4;f++){const T=terr[f];if(!T.n)continue;
+  for(const f of SIDES){const T=terr[f];if(!T.n)continue;
     if(f===2){ctx.fillStyle=patJ;ctx.globalAlpha=.95;ctx.fill(T.fill);ctx.globalAlpha=1;}
     else if(f===1&&mapMode!=='pol'){for(const c of CELLS)if(G.cs[c.id].o===1){ctx.fillStyle=modeColor(c.zone)||SIDE[1].fill;ctx.fill(c.path);}}
     else{ctx.fillStyle=SIDE[f].fill;ctx.globalAlpha=.92;ctx.fill(T.fill);ctx.globalAlpha=1;}}
@@ -123,7 +123,7 @@ function draw(now){
   ctx.setLineDash([px(5),px(3)]);ctx.strokeStyle='rgba(110,80,46,.85)';ctx.lineWidth=px(1.2);
   for(const z in BG.zones)ctx.stroke(BG.zones[z]);ctx.setLineDash([]);
   ctx.drawImage(hi,0,0,hi.width,hi.height,...s2w(0,0),innerWidth/cam.s,innerHeight/cam.s);
-  for(let f=1;f<4;f++){const T=terr[f];if(!T.n)continue;
+  for(const f of SIDES){if(!f)continue;const T=terr[f];if(!T.n)continue;
     ctx.save();ctx.clip(T.fill);ctx.strokeStyle=SIDE[f].band;ctx.globalAlpha=.32;ctx.lineWidth=px(10);ctx.stroke(T.border);ctx.restore();
     ctx.strokeStyle=SIDE[f].band;ctx.lineWidth=px(1.7);ctx.stroke(T.border);}
   // 选中省份

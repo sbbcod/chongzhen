@@ -200,7 +200,7 @@ const START_ARMIES=[
   {n:'宣大兵',at:'大同',men:7,q:50,lead:'满桂',mix:{b:.45,q:.45,h:.1}},
   {n:'京营',at:'京师',men:8,q:22,lead:null,mix:{b:.55,q:.1,h:.35}},
   {n:'三边兵',at:'固原',men:6,q:45,lead:null,guard:'陕西',mix:{b:.5,q:.4,h:.1}},
-  {n:'东江兵',at:'登州',men:3,q:45,lead:'毛文龙',mix:{b:.7,q:.1,h:.2}},
+  {n:'东江兵',at:'皮岛',men:3,q:45,lead:'毛文龙',mix:{b:.7,q:.1,h:.2}},
   {n:'白杆兵',at:'重庆',men:2,q:72,lead:'秦良玉',guard:'四川',mix:{b:.95,q:0,h:.05}},
   {n:'南京营',at:'南京',men:4,q:20,lead:null,guard:'南直隶',mix:{b:.7,q:.05,h:.25}},
 ];

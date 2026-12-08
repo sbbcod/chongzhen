@@ -98,7 +98,7 @@ function renderFight(force){
   const S=F?fightSides(F):null;
   const key=F?[F.days,F.stance,F.cd,S.mm.toFixed(1),S.fm.toFixed(1),Math.round(S.mor),Math.round(S.fmor),others.length,Math.floor(S.ming[0]?.food||0),G.privy.toFixed(0)].join('|'):'end';
   if(!force&&key===fightHTMLKey)return;fightHTMLKey=key;
-  const lead=S&&S.ming.map(a=>chById(a.lead)).find(Boolean),foeName=F?(F.side===2?G.jin.name:'流寇'):'';
+  const lead=S&&S.ming.map(a=>chById(a.lead)).find(Boolean),foeName=F?(F.side===2?G.jin.name:SIDE[F.side].n):'';
   const ratio=S?S.pm/Math.max(.01,S.pm+S.pf):.5;
   P.querySelector('.fh').innerHTML=`<b>${c.name}之战</b><span>${F?`第 ${F.days} 日 · ${RUGN[RUG[FV.cell]]}${season()?' · '+(season()==='冬'?'严冬':'梅雨'):''}`:'战罢'}</span>
     ${others.length?`<button class="sm" onclick="openFight(${others[0]})">他处战事 ${others.length}</button>`:''}<button class="x" onclick="closeFight()">×</button>`;
@@ -147,7 +147,7 @@ function drawFight(now){
   if(!FV.result){kill(FV.figs.m,tgtM,true);kill(FV.figs.f,tgtF,false);}
   for(const c of FV.corpses){x.save();x.translate(c.x,c.y);x.rotate(c.a);x.fillStyle=c.c;x.globalAlpha=.55;x.fillRect(-4,-1,8,2.5);x.restore();}
   x.globalAlpha=1;
-  const MCOL='#b0352a',FCOL=side===2?['#d8c040','#e8e8e8','#c0402e','#3a5a9a'][0]:'#9a6a2a';
+  const MCOL='#b0352a',FCOL=side===2?'#d8c040':side===3?'#9a6a2a':SIDE[side]?SIDE[side].seal:'#9a6a2a';
   const drawFig=(f,isM)=>{if(f.dead)return;const[px,py]=place(f,0,isM);const bob=Math.sin(now/180+f.ph)*(clash<1||FV.result?1.2:.6);
     if(f.cav){x.fillStyle=isM?'#5a3a2a':'#3a2a1a';x.fillRect(px-5,py+bob-1,11,5);x.fillStyle=isM?MCOL:(side===2?['#d8c040','#e8e8e8','#c0402e','#3a5a9a'][f.col%4]:FCOL);x.fillRect(px-1,py+bob-7,3,6);x.fillStyle='#e8d2b0';x.fillRect(px-1,py+bob-9,3,2);}
     else{x.fillStyle=isM?MCOL:(side===2?['#d8c040','#e8e8e8','#c0402e','#3a5a9a'][f.col%4]:FCOL);x.fillRect(px-1.5,py+bob-6,3,7);x.fillStyle='#e8d2b0';x.fillRect(px-1.5,py+bob-8.5,3,2.5);
@@ -156,7 +156,7 @@ function drawFight(now){
   // 旗
   const flag=(fx,col,txt,tc)=>{x.strokeStyle='#2a1a10';x.lineWidth=1.6;x.beginPath();x.moveTo(fx,H*.4);x.lineTo(fx,H*.16);x.stroke();x.fillStyle=col;x.beginPath();x.moveTo(fx,H*.16);x.lineTo(fx+(fx<W/2?24:-24),H*.2);x.lineTo(fx,H*.26);x.fill();x.fillStyle=tc;x.font='bold 10px serif';x.textAlign='center';x.fillText(txt,fx+(fx<W/2?9:-9),H*.22);};
   const mx=W/2-10-(1-clash)*W*.3-60,fxp=W/2+10+(1-clash)*W*.3+60;
-  if(!routM)flag(mx,MCOL,'明','#fff');if(!routF)flag(fxp,side===2?'#d8c040':'#9a6a2a',side===2?'金':(F?.fN?.[0]||'寇').slice(0,1),'#222');
+  if(!routM)flag(mx,MCOL,'明','#fff');if(!routF)flag(fxp,FCOL,side===2?(G.jin.name==='清'?'清':'金'):side===3?(F?.fN?.[0]||'寇').slice(0,1):SIDE[side].n.slice(0,1),side===2||side===3?'#222':'#fff');
   // 硝烟、箭矢
   if(!FV.result&&clash>=1){
     const rain=isRain(FV.cell),mh=(FV.mixM?.h||.1)*(rain?.2:1),fh=(FV.mixF?.h||0)*(rain?.2:1);

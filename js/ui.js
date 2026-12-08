@@ -59,7 +59,7 @@ const TIPS={
 };
 
 /* ---------- 左侧政务 ---------- */
-const TABS=[['court','朝廷'],['ren','群臣'],['zhao','诏令'],['fin','国库'],['ref','改革'],['mil','军务'],['prov','天下'],['pol','国策'],['shi','史册']];
+const TABS=[['court','朝廷'],['ren','群臣'],['zhao','诏令'],['fin','国库'],['ref','改革'],['mil','军务'],['prov','天下'],['pol','国策'],['siyi','四夷'],['shi','史册']];
 function openTab(k){drawerTab=drawerTab===k?null:k;document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.k===drawerTab));renderDrawer();}
 function renderDrawer(){
   const D=$('#drawer');if(!drawerTab||!G){D.classList.add('off');return;}D.classList.remove('off');
@@ -68,6 +68,7 @@ function renderDrawer(){
   D.querySelector('.body').scrollTop=st;
 }
 const RENDER={
+  siyi(){return renderSiyi();},
   ren(){return renderPeople();},
   zhao(){return renderEdicts();},
   court(){
@@ -399,6 +400,7 @@ $('#t-how').onclick=()=>{$('#title').classList.add('off');openSheet(`<div class=
   <p>· <b>兵种</b>：每支军队由骑、步、火器组成。平原利骑，山地利步；火器在守城、结阵坚守时最狠，能挡住骑兵冲锋，但梅雨天打不响。所以对八旗，最好凭坚城、用火器，而不是出城野战。募兵时可选步卒、骑兵（只能在北方边地招）或火器营。</p>
   <p>· <b>粮草</b>：军粮按「日」计，在本境每天补足。出境后靠粮道转运：离本境越远补得越少、脚价越贵，地图上选中军队可以看到金色的粮道。敌军挡在粮道上就会断粮。断粮后军队逃散、战力大减。可以花银子急运粮，或就地征粮（伤民心）。围城也是比粮：城中存粮吃光，城就守不住了。</p>
   <p>· <b>军饷</b>：每支军队可定半饷、足饷或厚饷。太仓不够时先发正在打仗的军队，其余欠着。欠饷两月开始逃亡，三月以上会劫掠地方、哗变，四月以上不奉调。补发欠饷可以从太仓或内帑出；大战前发内帑<b>犒赏三军</b>，士气大涨。</p>
+  <p>· <b>四夷</b>：天下不止后金。察哈尔林丹汗是后金西边的劲敌，给市赏他就替你牵制八旗，不给就来抢宣大；朝鲜是藩属，后金迟早东征，助饷借兵可保它不倒，朝鲜一亡皮岛也守不住；东南海上郑芝龙、刘香劫掠闽粤，可剿可抚；贵州水西安邦彦造反未平；澳门葡人可买红夷大炮，荷兰人求互市。在「四夷」页看好感、下手段，地图上各家疆土各有颜色。</p>
   <p>· <b>群臣 · 诏令</b>：对任何人下旨——召对、赏赐、廷杖、下狱、抄家、处斩。对天下下诏——罪己、勋戚输饷、查抄晋商、遣税监、与后金密议和款。一言立效，代价随后就到。</p>
   <p>· <b>史册</b>：你记得的历史。提前布防，或让它不再发生。</p>
   <p>· 京师陷落、或你积劳而崩，即告失败。撑过甲申（1644），便改写了结局。</p></div>
