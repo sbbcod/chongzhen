@@ -26,10 +26,7 @@ function sfx(k){if(k==='select')tone(660,.05,'triangle',.03);else if(k==='send')
 /* ---------- 人像 ---------- */
 function portrait(c,big){
   if(!c)return`<svg class="pt ${big?'big':''}" viewBox="0 0 60 46"><rect width="60" height="46" fill="#d8ccb0"/><text x="30" y="30" text-anchor="middle" font-size="16" fill="#8a7a5a">缺</text></svg>`;
-  const robe=c.emperor?'#d4a72c':c.kind==='宦'?'#4a3a5a':c.kind==='将'?'#8a2a1a':c.kind==='女将'?'#7a2a4a':c.kind==='洋'?'#1d1a17':FACTIONS[c.f].col;
-  const beard=c.kind==='宦'||c.kind==='女将'||c.emperor?'transparent':c.kind==='洋'?'#7a5a3a':(G.y-c.born>55?'#e8e2d4':'#2a2018');
-  const hat=c.kind==='女将'?'#5a2a1a':c.kind==='洋'?'#1d1a17':c.emperor?'#2a2010':'#1d1a17',wing=c.kind==='宦'||c.kind==='女将'||c.kind==='洋'?'transparent':c.emperor?'#2a2010':'#1d1a17';
-  return`<svg class="pt ${big?'big':''} ${c.st==='dead'?'dead':''}" viewBox="0 0 60 46"><use href="#off" style="--robe:${robe};--beard:${beard};--hat:${hat};--wing:${wing}"/></svg>`;
+  return`<img class="pt ${big?'big':''} ${c.st==='dead'?'dead':''}" src="${portraitURL(c)}" alt="">`;
 }
 const facTag=f=>`<span class="ftag" style="background:${FACTIONS[f].col}">${FACTIONS[f].n}</span>`;
 const statLine=c=>`<span class="sl">政<b>${c.zheng}</b> 财<b>${c.cai}</b> 军<b>${c.jun}</b> 谋<b>${c.mou}</b></span>`;
@@ -153,7 +150,7 @@ function armyRow(a){
 }
 function missionText(a){
   if(a.pend)return`<span class="m">旨意在途（${a.pend.due-G.day} 日）</span>`;
-  if(inBattle(a))return'<span class="r">交战</span>';
+  if(inBattle(a))return`<span class="r">交战</span>${G.fights&&G.fights[a.at]?` <button class="sm gold" onclick="openFight(${a.at})">观战·指挥</button>`:''}`;
   if(a.rout>0)return'<span class="r">溃退</span>';
   if(G.cs[a.at].siege&&G.cs[a.at].siege.side===a.side)return`围城 ${G.cs[a.at].siege.prog.toFixed(0)}%`;
   const m=a.mis;
@@ -211,7 +208,7 @@ function alerts(){
 function renderOutliner(){
   if(!G)return;
   const A=alerts();
-  let h=`<div class="oh">告 警</div>`+(A.length?A.map(([c,t,go])=>`<div class="al ${c}" onclick="goAlert('${go}')">${t}</div>`).join(''):'<div class="m al">天下无事</div>');
+  let h=renderGoals()+`<div class="oh">告 警</div>`+(A.length?A.map(([c,t,go])=>`<div class="al ${c}" onclick="goAlert('${go}')">${t}</div>`).join(''):'<div class="m al">天下无事</div>');
   const ming=G.armies.filter(a=>a.side===1),kou=G.armies.filter(a=>a.side===3).sort((a,b)=>b.men-a.men),jin=G.armies.filter(a=>a.side===2);
   const row=a=>`<div class="ol ${G.sel&&G.sel.k==='army'&&G.sel.id===a.id?'on':''}" onclick="selectArmy(army(${a.id}));focusCell(army(${a.id}).at)"><span class="sw" style="background:${SIDE[a.side].seal}"></span><span class="nm">${a.side===1?a.n:leaderName(a)}</span><span class="m">${missionText(a)}</span><b>${menStr(a.men)}</b></div>`;
   h+=`<div class="oh">官 军</div>`+ming.map(row).join('');
@@ -278,15 +275,38 @@ function renderEmperor(){
 
 /* ---------- 事件弹窗 ---------- */
 const modalOpen=()=>!$('#modal').classList.contains('off');
-function openSheet(html){$('#sheet').innerHTML=html;$('#modal').classList.remove('off');}
+function openSheet(html,cls){const S=$('#sheet');S.className='sheet'+(cls?' '+cls:'');S.innerHTML=html;$('#modal').classList.remove('off');}
 function closeSheet(){$('#modal').classList.add('off');G.cur=null;updateTop();}
+/* 谁来奏事：具名人物 > 该职现任 > 内侍 */
+const EV_WHO={wei:'魏忠贤',yuan:'袁崇焕',mao:'袁崇焕',xiyang:'徐光启',dalinghe:'祖大寿',wuyin:'卢象升',songjin:'洪承畴',fanjian:'温体仁',jiaoxiang:'杨嗣昌',
+  chengcheng:'@sanbian',ningyuan:'@jiliao',caiyi:'@hu',jisi:'@bing',wuqiao:'@bing',fengyang:'@bing',fengyangBurn:'@bing',qing:'@bing',bingzi:'@bing',
+  lianxiang:'@hu',liyan:'@sanbian',fuwang:'@zongli',plague:'@rites',htjDies:'@dongchang',dashun:'@bing',capitalAlarm:'@bing',capitalSiege:'@bing',
+  mutiny:'@bing',chapter:'@shoufu',graft:'@yushi',keju:'@rites',jinFall:'@jiliao',peaceLeak:'@yushi',balk:'@bing',kongJin:'@bing',nidang:'@yushi',impeach:'@yushi',sick:'王承恩',doubt:'帝'};
+const NEIGUAN={n:'内侍',kind:'宦',f:'hg',born:1600,traits:[],st:'idle'};
+function eventSpeaker(id,ctx){
+  if(id==='plea'){const a=army(ctx.a);const l=a&&chById(a.lead);if(l)return{c:l,role:`统领${a.n}`};}
+  if(id==='impeach'){const t=G.chars.find(c=>c.off&&c.f===ctx.f&&c.st!=='dead');if(t)return{c:t,role:OFF[t.off].n};}
+  const w=EV_WHO[id];
+  if(w==='帝')return{c:{emperor:1,n:'朱由检',kind:'帝',f:'wd',born:1611,traits:[],st:''},role:'独对孤灯'};
+  if(w&&w[0]!=='@'){const c=ch(w);if(c&&!['dead','unborn','defected'].includes(c.st))return{c,role:stName(c)};}
+  const off=w&&w[0]==='@'?w.slice(1):'shoufu';const oc=chById(G.off[off]);if(oc)return{c:oc,role:OFF[off].n};
+  const wc=ch('王承恩');return wc&&wc.st!=='dead'?{c:wc,role:'司礼监太监'}:{c:NEIGUAN,role:'内侍'};
+}
+const BADSTAT=/猜忌|流寇|兼并|灾|反对|叛|阻力/;
+function fxChips(d){
+  if(!d)return'';
+  return d.split(/\s*·\s*/).filter(Boolean).map(t=>{const neg=/−|-\d|下降|不满|死|陷|失|覆没|降|丢/.test(t),pos=/\+/.test(t);
+    let cls='';if(pos)cls=BADSTAT.test(t)?'r':'g';if(neg)cls=BADSTAT.test(t)?'g':'r';
+    return`<span class="${cls}">${t}</span>`;}).join('');
+}
 function showNextEvent(){
   if(!G||!G.queue.length||modalOpen()||G.over)return;
   const q=G.queue.shift(),E=EV[q.id];if(!E)return;
   const text=E.text(q.ctx),opts=E.opts(q.ctx);G.cur={q,opts};
-  const hist=HISTORY.some(h=>h.id===q.id&&!h.rep);
-  openSheet(`<div class="kick">${E.kick||''}${hist?' · 史事':''}</div><h2>${E.title}</h2><p class="lead">${text}</p>${E.fore?`<p class="fore">${E.fore}</p>`:''}
-    <div class="opts">${opts.map((o,i)=>`<button class="opt" onclick="chooseOpt(${i})"><b>${o.t}</b>${o.d?`<span>${o.d}</span>`:''}${o.note?`<div class="note">${o.note}</div>`:''}${o.mod?`<div class="note mod">${o.mod}</div>`:''}</button>`).join('')}</div>`);
+  const hist=HISTORY.some(h=>h.id===q.id&&!h.rep),sp=eventSpeaker(q.id,q.ctx),c=sp.c;
+  openSheet(`<div class="stage"><div class="who"><img class="bust" src="${portraitURL(c)}" alt=""><div class="plate"><b>${c.n}</b><span>${sp.role||''}</span>${c.f&&FACTIONS[c.f]&&!c.emperor?facTag(c.f):''}</div></div>
+    <div class="say"><div class="kick">${E.kick||''}${hist?' · 史事':''}</div><h2>${E.title}</h2><p class="lead">${text}</p>${E.fore?`<p class="fore">${E.fore}</p>`:''}</div></div>
+    <div class="ocards">${opts.map((o,i)=>`<button class="ocard" onclick="chooseOpt(${i})">${o.mod?'<i class="tg">改写历史</i>':o.note?'<i class="tg h">'+o.note+'</i>':''}<b>${o.t}</b><div class="fx">${fxChips(o.d)}</div>${o.mod?`<div class="mod">${o.mod}</div>`:''}</button>`).join('')}</div>`,'scene');
   sfx(q.id.startsWith('capital')?'alarm':'event');
 }
 function chooseOpt(i){const c=G.cur;if(!c)return;const o=c.opts[i];closeSheet();try{o.fx();}catch(e){console.error(e);}
@@ -327,6 +347,7 @@ document.addEventListener('mouseover',e=>{
   if(k.startsWith('trait:')){const n=k.slice(6);h=`<b>${n}</b><br>${TRAITS[n]?.d||''}`;}
   else if(k.startsWith('off:')){const o=OFF[k.slice(4)];h=`<b>${o.n}</b><br>${o.d}<br><span class="m">看重：${STAT[o.stat]}</span>`;}
   else if(k.startsWith('fac:')){const f=k.slice(4);h=`<b>${FACTIONS[f].n}</b><br>${FACTIONS[f].d}`;}
+  else if(k.startsWith('st:'))h=STANCE_TIP[k.slice(3)];
   else if(TIPS[k]&&G)h=TIPS[k]();
   if(!h)return;t.innerHTML=h;t.dataset.k=k;t.style.display='block';
   const r=el.getBoundingClientRect(),tr=t.getBoundingClientRect();
@@ -395,6 +416,7 @@ function frame(now){
     uiT-=dt;if(uiT<=0){uiT=.4;updateTop();renderOutliner();if(G.sel&&!document.querySelector('#selcard:hover'))refreshSel();}
   }
   draw(now);
+  if(FV)drawFight(now);
   requestAnimationFrame(frame);
 }
 resize();addEventListener('resize',resize);

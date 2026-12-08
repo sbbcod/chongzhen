@@ -57,7 +57,7 @@ function newGame(){
     ref:{done:[],act:{mil:null,fin:null,civ:null},offer:{mil:[],fin:[],civ:[]}},
     armies:[],aid:1,ev:{},flags:{},logs:[],queue:[],musters:[],pacified:[],ledger:null,
     jin:{pool:2,name:'后金',mult:1.7,lastRaid:-9999,main:null},rebelIdx:0,warned:{},
-    stats:{won:0,lost:0,relief:0,rebelsBeaten:0},disasters:[],emp:null,peace:null,cd:{}};
+    stats:{won:0,lost:0,relief:0,rebelsBeaten:0,jinBeaten:0,bzLost:0,jinCities:0},disasters:[],emp:null,peace:null,cd:{}};
   for(const z of MING_Z){const B=PROV_BASE[z];
     G.prov[z]={pop:B.pop,mor:B.mor,grain:B.grain,dis:z==='陕西'?35:B.north?12:0,land:38+Math.round(rnd()*12),gov:42,exempt:0};}
   G.cs=CELLS.map(c=>{
@@ -74,7 +74,7 @@ function newGame(){
   for(const a of START_ARMIES){const l=a.lead?ch(a.lead):null;newArmy(1,a.n,CID[a.at],a.men,a.q,{lead:l?l.id:null,mis:a.guard?{k:'guard',z:a.guard}:{k:'hold'}});}
   G.jin.main=newArmy(2,'八旗',CID['盛京'],8,85,{lead:'皇太极',mis:{k:'hold'}}).id;
   for(const t in TRACK)rollOffers(t);
-  G.ledger=computeLedger();
+  G.ledger=computeLedger();goalsInit();
   logMsg('天启七年八月，熹宗崩，信王即皇帝位。','sys');
 }
 
@@ -300,6 +300,7 @@ function dayTick(){
   // 战斗
   const cells=new Set(G.armies.map(a=>a.at));
   for(const id of cells)battleAt(id);
+  fightsEnd();
   // 围城
   for(let id=0;id<G.cs.length;id++){const s=G.cs[id];if(s.siege)siegeTick(id);}
   // 军团任务（错峰）
@@ -320,10 +321,12 @@ function battleAt(id){
   const here=G.armies.filter(a=>a.at===id&&a.rout<=0);
   const ming=here.filter(a=>a.side===1),foe=here.filter(a=>a.side!==1);
   if(!ming.length||!foe.length)return;
-  const pm=ming.reduce((s,a)=>s+power(a),0),pf=foe.reduce((s,a)=>s+power(a),0);
-  const hit=(group,dmg)=>{const tot=group.reduce((s,a)=>s+a.men,0);
-    for(const a of group){const loss=dmg*a.men/tot;a.men-=loss;a.mor-=(loss/Math.max(.1,a.men)*110+1.2)*(G.emp&&G.emp.army===a.id?.6:1);}};
-  hit(foe,pm*.012*(.7+rnd()*.6));hit(ming,pf*.012*(.7+rnd()*.6));
+  const F=fightAt(id,ming,foe),st=F.stance,ch=F.charge>0;
+  const pm=ming.reduce((s,a)=>s+power(a),0)*(st==='die'?1.25:st==='hold'?.75:1)*(ch?2:1),pf=foe.reduce((s,a)=>s+power(a),0)*(st==='die'?1.2:st==='hold'?.7:1)*(ch?1.3:1);
+  const mk=st==='die'?.5:st==='hold'?.8:1;if(ch)F.charge=0;
+  const hit=(group,dmg,mm)=>{const tot=group.reduce((s,a)=>s+a.men,0);let L=0;
+    for(const a of group){const loss=dmg*a.men/tot;a.men-=loss;L+=loss;a.mor-=(loss/Math.max(.1,a.men)*110+1.2)*(G.emp&&G.emp.army===a.id?.6:1)*mm;}return L;};
+  F.lossF+=hit(foe,pm*.012*(.7+rnd()*.6),1);F.lossM+=hit(ming,pf*.012*(.7+rnd()*.6),mk);F.days++;
   for(const a of here)if(a.men<.05||a.mor<12)rout(a,a.men<.05);
   G.battleFx=G.battleFx||{};G.battleFx[id]=G.day;
 }
@@ -334,7 +337,7 @@ function rout(a,destroyed){
     if(G.emp&&G.emp.army===a.id){
       if(rnd()<(destroyed||a.men<.3?.7:.3)){G.auth=0;return gameOver('tumu',winner?winner.side:2);}
       G.auth=Math.max(0,G.auth-12);G.emp=null;logMsg(`${a.n}败于${CELLS[a.at].name}，圣驾仅以身免，狼狈回銮`,'bad');toast('圣驾败归');}}
-  else{G.stats.won++;G.auth=Math.min(100,G.auth+(a.side===2?4:1));if(a.side===3)G.stats.rebelsBeaten++;
+  else{G.stats.won++;G.auth=Math.min(100,G.auth+(a.side===2?4:1));if(a.side===3)G.stats.rebelsBeaten++;if(a.side===2)G.stats.jinBeaten=(G.stats.jinBeaten||0)+1;
     if(G.emp&&foes.some(w=>w.id===G.emp.army)){G.auth=Math.min(100,G.auth+(a.side===2?8:3));logMsg('天子亲冒矢石，三军踊跃','good');}}
   for(const w of foes)w.mor=Math.min(100,w.mor+6);
   const where=CELLS[a.at].name;
@@ -385,11 +388,12 @@ function siegeTick(id){
 function capture(id,side){
   const s=G.cs[id],c=CELLS[id],prev=s.o,p=G.prov[c.zone];
   if(side===1){s.o=1;s.rt=0;
-    if(prev===2){s.gar=.3;s.sack=Math.max(s.sack,6);G.jin.pool=Math.max(0,G.jin.pool-.6);G.auth=Math.min(100,G.auth+(JIN_HOMEZ.has(c.zone)?5:3));
+    if(prev===2){G.stats.jinCities=(G.stats.jinCities||0)+1;s.gar=.3;s.sack=Math.max(s.sack,6);G.jin.pool=Math.max(0,G.jin.pool-.6);G.auth=Math.min(100,G.auth+(JIN_HOMEZ.has(c.zone)?5:3));
       logMsg(`官军攻克${c.name}`,'good');toast(`克复 ${c.name}`);}
     else logMsg(`官军收复${c.name}`,'good');
     if(c.name==='盛京'){jinCollapse();}return;}
   if(c.name==='京师'){s.o=side;return gameOver('fall',side);}
+  if(c.zone==='北直隶'&&prev===1)G.stats.bzLost=(G.stats.bzLost||0)+1;
   if(side===2){
     s.o=2;
     if(isDeep(id)||armiesAt(id,2).some(a=>a.mis.k==='raid')){s.tmp=1;s.sack=12;if(p){p.pop*=.985;p.mor-=4;}G.jin.pool+=.15;logMsg(`${G.jin.name}兵掠${c.name}`,'bad');}
@@ -580,7 +584,7 @@ function monthTick(){
     if(s.o===2&&(isDeep(i)||s.tmp)&&!G.armies.some(a=>a.side===2&&a.at===i)){s.o=1;s.tmp=0;}
     if(s.o===3){if(G.armies.some(a=>a.side===3&&a.at===i))s.rt=0;else if(++s.rt>=(G.flags.shun?99:2)){s.o=1;s.rt=0;}}}
   for(const z in G.prov)if(G.prov[z].exempt>0)G.prov[z].exempt--;
-  checkEvents();
+  checkEvents();goalsTick();
   G.ledger=computeLedger();
   if(G.y>=1645&&!G.flags.endShown){G.flags.endShown=1;gameOver('survive');}
 }
@@ -817,7 +821,7 @@ function saveGame(silent){try{const s=JSON.stringify(G,(k,v)=>k==='sel'||k==='ho
 function hasSave(){return!!localStorage.getItem(SAVE_KEY);}
 function loadGame(){const s=localStorage.getItem(SAVE_KEY);if(!s)return false;G=JSON.parse(s);G.paused=true;migrate();return true;}
 function migrate(){
-  G.cd=G.cd||{};if(G.emp===undefined)G.emp=null;if(G.peace===undefined)G.peace=null;
+  G.cd=G.cd||{};if(!G.goal)goalsInit();if(G.emp===undefined)G.emp=null;if(G.peace===undefined)G.peace=null;
   for(const a of G.armies)if(a.side===1&&a.sup==null)a.sup=100;
   for(const s of G.cs)if(s.gar0==null)s.gar0=s.gar;
   for(const c of G.chars)if(c.wealth==null)c.wealth=initWealth(c);

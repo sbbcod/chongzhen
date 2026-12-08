@@ -288,6 +288,11 @@ const EV={
       {t:'坦然承认 · 和议照旧',d:'皇威 −15 · 东林好感 −20（此后持续不满）· 和约继续',mod:'改变历史',fx(){G.auth-=15;facShift('dl',-20);G.peace.known=1;}},
       {t:'撕毁和约',d:'皇威 −6 · 和议作罢',fx(){G.auth-=6;G.peace=null;}},
     ];}},
+  chapter:{kick:'史官进呈',title:'',
+    text:c=>{const C=CHAPTERS[c.i],n=c.done.filter(Boolean).length;EV.chapter.title=`${C.n} · ${C.t}`;
+      return`${C.y0===1627?'天启七年':yearName(C.y0)}至${yearName(C.y1)}，史官合上这一卷。<br>`+C.goals.map((o,j)=>`${c.done[j]?'✓':'✗'} ${o.t}`).join('<br>')+
+        `<br><br>${n===3?`三事皆成，${C.reward}。`:n?`成其${'一二'[n-1]}事。`:'一事无成。'}${CHAPTERS[c.i+1]?`<br>下一卷：<b>${CHAPTERS[c.i+1].n} · ${CHAPTERS[c.i+1].t}</b>`:''}`;},
+    opts:c=>[{t:CHAPTERS[c.i+1]?'翻开下一卷':'合上史书',d:'',fx(){}}]},
   jinFall:{kick:'捷报',title:'犁庭扫穴',text:()=>`王师攻克盛京，${G.jin.name}社稷倾覆！<br>自萨尔浒以来二十余年的辽东之患，一朝而平。`,
     opts:()=>[{t:'告庙献俘',d:'皇威大振',fx(){G.auth=100;}}]},
 };

@@ -156,6 +156,7 @@ function drawLabels(now){
 function drawSieges(now){
   for(let i=0;i<G.cs.length;i++){const s=G.cs[i];
     const fx=G.battleFx&&G.battleFx[i]>=G.day-1;
+    if(G.fights&&G.fights[i]){drawClash(i,now);continue;}
     if(!s.siege&&!fx)continue;
     const c=CELLS[i],pulse=.6+.4*Math.sin(now/130);
     ctx.save();ctx.translate(c.cx,c.cy-px(16));ctx.globalAlpha=pulse;ctx.strokeStyle=fx?'#a8322a':SIDE[s.siege.side].seal;ctx.lineWidth=px(2.4);
@@ -163,6 +164,18 @@ function drawSieges(now){
     if(s.siege&&!fx){const w=px(26),h=px(3.5),x=c.cx-w/2,y=c.cy-px(27);ctx.fillStyle='rgba(58,42,26,.5)';ctx.fillRect(x,y,w,h);ctx.fillStyle=SIDE[s.siege.side].seal;ctx.fillRect(x,y,w*s.siege.prog/100,h);}
   }
 }
+function drawClash(i,now){
+  const c=CELLS[i],F=G.fights[i],x=c.cx,y=c.cy-px(18),r=px(11),p=.5+.5*Math.sin(now/110);
+  ctx.save();ctx.translate(x,y);
+  ctx.globalAlpha=.25+.25*p;ctx.fillStyle='#ff6a30';ctx.beginPath();ctx.arc(0,0,r*(1.35+.25*p),0,TAU);ctx.fill();ctx.globalAlpha=1;
+  ctx.fillStyle=F.side===2?'#2a2a3a':'#5a3a1a';ctx.strokeStyle='#f0c060';ctx.lineWidth=px(1.6);ctx.beginPath();ctx.arc(0,0,r,0,TAU);ctx.fill();ctx.stroke();
+  const sw=now/160;ctx.strokeStyle='#f4ead2';ctx.lineWidth=px(2.2);ctx.lineCap='round';
+  for(const d of[-1,1]){ctx.save();ctx.rotate(d*(.75+.18*Math.sin(sw)));ctx.beginPath();ctx.moveTo(0,r*.75);ctx.lineTo(0,-r*.7);ctx.stroke();ctx.beginPath();ctx.moveTo(-r*.28,r*.42);ctx.lineTo(r*.28,r*.42);ctx.stroke();ctx.restore();}
+  if(Math.sin(sw*2)>.6){ctx.fillStyle='#ffd070';for(let k=0;k<4;k++){const a=k*1.6+now/90;ctx.fillRect(Math.cos(a)*r*.35-px(1),-r*.55+Math.sin(a)*r*.2,px(2),px(2));}}
+  ctx.restore();
+}
+function fightIconAt(sx,sy){if(!G||!G.fights)return null;const[wx,wy]=s2w(sx,sy);
+  for(const k in G.fights){const c=CELLS[k];if(Math.hypot(wx-c.cx,wy-(c.cy-px(18)))<px(13))return +k;}return null;}
 function armyPos(a){
   if(!a.path.length||a.hop<=0)return{x:CELLS[a.at].cx,y:CELLS[a.at].cy};
   const n=a.path[0],tot=hopDays(a.at,n,speedOf(a)),t=clamp((a.hop+(G.paused?0:G.dayFrac||0))/tot,0,1),m=midOf(a.at,n),A=CELLS[a.at],B=CELLS[n];
@@ -260,6 +273,8 @@ cv.addEventListener('pointermove',e=>{
 const endPtr=e=>{
   PT.delete(e.pointerId);if(pinch){if(!PT.size)pinch=null;return;}
   if(!P||P.id!==e.pointerId)return;
+  const fi=!P.moved?fightIconAt(e.clientX,e.clientY):null;
+  if(fi!=null){if(G.fightHide)delete G.fightHide[fi];openFight(fi);sfx('select');P=null;return;}
   if(!P.moved){const a=armyAt(e.clientX,e.clientY);
     if(a){selectArmy(a);sfx('select');}
     else{const c=cellAt(e.clientX,e.clientY);
