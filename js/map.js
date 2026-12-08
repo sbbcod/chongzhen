@@ -187,7 +187,9 @@ function orderPreview(a,cell,p){
   const L=[[`${foe?'进剿':hostile(1,s.o)&&s.o!==0?'攻城':'行军'} · 约 ${Math.ceil(days)} 日${delay?`（另需驿递 ${delay} 日）`:''}`,'#3a1a10']];
   if(foe){const r=oddsAt(a,cell);L.push([oddsText(r),r>=1.2?'#2f6a3a':r>=.8?'#7a5a10':'#a8322a']);}
   else if(s.o===2||s.o===3)L.push([`围困约 ${siegeDays(a,cell,'wei')} 日 · 强攻约 ${siegeDays(a,cell,'gong')} 日`,'#7a2418']);
-  if(s.o!==1){const dr=supplyDrain(a,cell),left=Math.floor((G.cs[a.at].o===1?100:(a.sup??100))/dr);L.push([`出境 · 随军粮约支 ${left} 日${season()==='冬'&&isNorthZ(CELLS[cell].zone)?' · 严冬':''}`,left<25?'#a8322a':'#5a4a2a']);}
+  if(s.o!==1){const d=mingDist()[cell],dr=supplyDrain(a,cell),food=Math.max(0,(a.food??FOOD_CAP)-days*.3),left=dr>0?Math.floor(food/dr):999;
+    L.push([d>6?`远离本境，无粮道 · 军粮约支 ${left} 日`:dr>0?`粮道 ${d} 程，补不足耗 · 到后约支 ${left} 日`:`粮道 ${d} 程，补给可继`,left<25?'#a8322a':'#5a4a2a']);}
+  if(foe){const f=fieldNote(a,cell);if(f.length)L.push([f.join(' · '),'#2a4a6a']);}
   if(RUG[cell])L.push([RUGN[RUG[cell]]+' · 行军迟缓、守方得利','#5a4a2a']);
   const block=p.slice(0,-1).filter(j=>G.cs[j].o===2||G.cs[j].o===3).map(j=>CELLS[j].name);
   if(block.length)L.push([`途经敌城 ${block.slice(0,3).join('、')}，须先攻下`,'#a8322a']);
@@ -202,6 +204,10 @@ function drawArmies(now){
     const pts=[armyPos(selA)];let prev=selA.at;for(const j of selA.path){const m=midOf(prev,j);pts.push(m,{x:CELLS[j].cx,y:CELLS[j].cy});prev=j;}
     if(pts.length>1){ctx.setLineDash([px(7),px(5)]);ctx.lineDashOffset=-px(now/30);ctx.strokeStyle=SIDE[selA.side].seal;ctx.lineWidth=px(2.2);
       ctx.beginPath();pts.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));ctx.stroke();ctx.setLineDash([]);}
+    if(selA.side===1&&selA.line&&selA.line.d>0){      // 粮道
+      const P=selA.line.path;ctx.setLineDash([px(2),px(4)]);ctx.lineDashOffset=px(now/50);ctx.strokeStyle='rgba(176,128,40,.9)';ctx.lineWidth=px(2.6);
+      ctx.beginPath();P.forEach((c,i)=>i?ctx.lineTo(CELLS[c].cx,CELLS[c].cy):ctx.moveTo(CELLS[c].cx,CELLS[c].cy));ctx.stroke();ctx.setLineDash([]);
+      const e=CELLS[P[P.length-1]];ctx.font=`${px(11)}px ${FONT}`;ctx.lineWidth=px(3);ctx.strokeStyle='rgba(246,236,214,.9)';ctx.strokeText('粮',e.cx+px(9),e.cy-px(6));ctx.fillStyle='#8a5a10';ctx.fillText('粮',e.cx+px(9),e.cy-px(6));}
     if(selA.pend){const c=CELLS[selA.pend.cell];ctx.setLineDash([px(2),px(4)]);ctx.strokeStyle='rgba(122,36,24,.55)';ctx.lineWidth=px(1.6);ctx.beginPath();ctx.moveTo(CELLS[selA.at].cx,CELLS[selA.at].cy);ctx.lineTo(c.cx,c.cy);ctx.stroke();ctx.setLineDash([]);}
     if(selA.side===1&&G.hover!=null&&G.hover!==selA.at){const p=findPath(selA,G.hover);
       if(p){ctx.setLineDash([px(3),px(5)]);ctx.strokeStyle='rgba(58,42,26,.6)';ctx.lineWidth=px(1.6);ctx.beginPath();let pv=selA.at;ctx.moveTo(CELLS[pv].cx,CELLS[pv].cy);
@@ -225,11 +231,12 @@ function drawArmies(now){
     ctx.fillStyle=a.mor>60?'#a8d88a':a.mor>30?'#f3d26b':'#ef7a62';ctx.fillRect(x-w/2,y+h/2-px(2.4*k),w*a.mor/100,px(2.4*k));
     ctx.fillStyle='#f6ecd8';ctx.fillText(t,x,y-px(1));
     if(a.side===1&&a.arrears>0){ctx.fillStyle='#ef7a62';ctx.beginPath();ctx.arc(x+w/2,y-h/2,px(3.5),0,TAU);ctx.fill();}
-    if(a.side===1&&a.sup!=null&&a.sup<70){ctx.fillStyle='rgba(0,0,0,.35)';ctx.fillRect(x-w/2,y+h/2,w,px(2.4*k));ctx.fillStyle=a.sup>30?'#c9a050':'#d0583c';ctx.fillRect(x-w/2,y+h/2,w*a.sup/100,px(2.4*k));}
+    if(a.side===1&&a.food!=null&&a.food<45){ctx.fillStyle='rgba(0,0,0,.35)';ctx.fillRect(x-w/2,y+h/2,w,px(2.4*k));ctx.fillStyle=a.food>20?'#c9a050':'#d0583c';ctx.fillRect(x-w/2,y+h/2,w*a.food/FOOD_CAP,px(2.4*k));}
     const badge=(txt,bx,bg)=>{ctx.font=`${px(9*k)}px ${FONT}`;ctx.fillStyle=bg;ctx.beginPath();ctx.arc(bx,y-h/2,px(6*k),0,TAU);ctx.fill();ctx.fillStyle='#fff6d8';ctx.fillText(txt,bx,y-h/2+px(.5));ctx.font=`${px(11.5*k)}px ${FONT}`;};
     if(G.emp&&G.emp.army===a.id)badge('御',x-w/2,'#c8941c');
     else if(a.side===1&&chById(a.lead)?.sword)badge('剑',x-w/2,'#3a2a1a');
     if(a.pend)badge('旨',x+w/2,'#7a2418');
+    else if(a.side===1&&!a.line&&Math.sin(now/200)>0)badge('断',x+w/2,'#a8322a');
     if(selA===a){ctx.strokeStyle='#f3d26b';ctx.lineWidth=px(2);ctx.strokeRect(x-w/2-px(2),y-h/2-px(2),w+px(4),h+px(4));}
     if(cam.s/cam.fit>1.5||selA===a){const nm=a.side===1?a.n:leaderName(a);ctx.font=`${px(10)}px ${FONT}`;ctx.lineWidth=px(3);ctx.strokeStyle='rgba(244,234,210,.92)';
       ctx.strokeText(nm,x,y-h/2-px(7));ctx.fillStyle=S.ink;ctx.fillText(nm,x,y-h/2-px(7));}
@@ -303,5 +310,5 @@ function showTip(x,y){
 }
 function armyTip(a){
   const S=SIDE[a.side];
-  return`<b>${a.side===1?a.n:leaderName(a)}</b>　<span class="m">${a.side===2?G.jin.name:S.n}${a.side===1?' · '+leaderName(a):''}</span><br>兵 ${menStr(a.men)} · 训练 ${a.q.toFixed(0)} · 士气 ${a.mor.toFixed(0)}<br>战力 ${power(a).toFixed(1)}${a.side===1&&a.sup!=null?` · 粮 ${a.sup.toFixed(0)}`:''}${a.arrears?`<br><span class="r">欠饷 ${a.arrears} 月</span>`:''}${a.pend?`<br><span class="m">旨意在途，${a.pend.due-G.day} 日后到</span>`:''}`;
+  return`<b>${a.side===1?a.n:leaderName(a)}</b>　<span class="m">${a.side===2?G.jin.name:S.n}${a.side===1?' · '+leaderName(a):''}</span><br>兵 ${menStr(a.men)} · 训练 ${a.q.toFixed(0)} · 士气 ${a.mor.toFixed(0)}<br>战力 ${power(a).toFixed(1)}${a.side===1&&a.food!=null?` · 粮 ${Math.floor(a.food)} 日`:''}<br>${mixText(mixOf(a))}${a.arrears?`<br><span class="r">欠饷 ${a.arrears} 月</span>`:''}${a.side===1&&!a.line?'<br><span class="r">粮道被断</span>':''}${a.pend?`<br><span class="m">旨意在途，${a.pend.due-G.day} 日后到</span>`:''}`;
 }

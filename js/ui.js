@@ -113,7 +113,10 @@ const RENDER={
   mil(){
     const ming=G.armies.filter(a=>a.side===1),kou=G.armies.filter(a=>a.side===3),jin=G.armies.filter(a=>a.side===2);
     const sum=l=>l.reduce((s,a)=>s+a.men,0);
+    const owe=ming.reduce((s,a)=>s+(a.owe||0),0);
     let h=`<div class="kv"><span>官军</span><b>${menStr(sum(ming))}</b><span>月饷</span><b>${fmtW(ming.reduce((s,a)=>s+armyPay(a),0))} 万两</b></div>
+      ${owe>0?`<div class="kv"><span class="r">欠饷</span><b class="r">${fmtW(owe)} 万两</b><button class="sm" onclick="doBuxiangAll()">太仓尽数补发</button></div>`:''}
+      ${G.haulLast>.5?`<div class="m">上月转运粮草脚价 ${fmtW(G.haulLast)} 万两</div>`:''}
       <div class="kv"><span>${G.jin.name}</span><b>${menStr(sum(jin))}</b><span>关外余众</span><b>${menStr(G.jin.pool)}</b></div>
       <div class="kv"><span>流寇</span><b>${menStr(sum(kou))}</b><span>股数</span><b>${kou.length}</b></div><h5>诸军</h5>`;
     h+=ming.map(a=>armyRow(a)).join('');
@@ -198,7 +201,7 @@ function alerts(){
   for(const z in G.prov){const p=G.prov[z];if(p.grain<15)A.push(['r',`${z}饥荒`,'prov:'+z]);else if(p.mor<35)A.push(['y',`${z}民变将起`,'prov:'+z]);}
   const vac=OFFICES.filter(o=>o.g!=='督抚'&&o.id!=='qintian'&&G.off[o.id]==null).length;if(vac)A.push(['y',`${vac} 个要职空缺`,'court']);
   for(const t in TRACK)if(!G.ref.act[t]&&G.ref.offer[t].length)A.push(['b',`${TRACK[t].n}改革待议`,'ref']);
-  for(const a of G.armies)if(a.side===1&&a.sup!=null&&a.sup<25)A.push([a.sup<=0?'r':'y',`${a.n}${a.sup<=0?'粮尽':'粮草将尽'}`,'cell:'+a.at]);
+  for(const a of G.armies)if(a.side===1&&(a.food<15||!a.line))A.push([a.food<=0||!a.line?'r':'y',`${a.n}${a.food<=0?'粮尽':!a.line?'粮道被断':'粮草将尽'}`,'cell:'+a.at]);
   if(G.emp){const e=army(G.emp.army);if(e)A.push(['b',`御驾在${CELLS[e.at].name}`,'cell:'+e.at]);}
   if(G.peace)A.push(['b',`和约尚余 ${Math.ceil((G.peace.until-G.day)/30)} 月`,'zhao']);
   if(G.energy<20)A.push(['y','精力不济','']);
@@ -235,7 +238,7 @@ function armyCard(a){
   else h+=`<div class="m">首领：${leaderName(a)}</div>`;
   h+=`<div class="kv"><span>兵</span><b>${menStr(a.men)}</b><span>战力</span><b>${power(a).toFixed(1)}</b></div>
     <div class="kv"><span>训练</span>${bar(a.q,100,tone2(a.q))}<span>士气</span>${bar(a.mor,100,tone2(a.mor))}</div>
-    ${a.side===1&&a.sup!=null?`<div class="kv"><span>粮草</span>${bar(a.sup,100,tone2(a.sup))}<span class="m">${G.cs[a.at].o===1?'境内就食':`每日 −${supplyDrain(a,a.at).toFixed(1)}，约支 ${Math.floor(a.sup/supplyDrain(a,a.at))} 日`}</span></div>`:''}
+    ${a.side===1?armyLogi(a):`<div class="kv"><span>兵种</span>${mixBar(mixOf(a))}<span class="m">${mixText(mixOf(a))}</span></div>`}
     <div class="m">${CELLS[a.at].name}（${RUGN[RUG[a.at]]}）· ${missionText(a)}${a.disobey?' · <span class="r">跋扈不奉调</span>':''}${a.arrears?` · <span class="r">欠饷 ${a.arrears} 月</span>`:''}${G.emp&&G.emp.army===a.id?' · <span class="g">御驾在此</span>':''}</div>`;
   if(a.side===1){const z=CELLS[a.at].zone,sg=G.cs[a.at].siege,mates=G.armies.filter(b=>b!==a&&b.side===1&&b.at===a.at).length;
     if(sg&&sg.side===1)h+=`<div class="btns"><span class="m">攻城方略：</span><button class="sm ${sg.mode!=='gong'?'on':''}" onclick="setSiegeMode(${a.id},'wei')">围困（约 ${siegeDays(a,a.at,'wei')} 日，少伤亡）</button><button class="sm ${sg.mode==='gong'?'on':''}" onclick="setSiegeMode(${a.id},'gong')">强攻（约 ${siegeDays(a,a.at,'gong')} 日，伤亡重）</button></div>`;
@@ -243,7 +246,7 @@ function armyCard(a){
       <button class="sm" onclick="doSplit(army(${a.id}))">分兵</button>${mates?`<button class="sm" onclick="doMerge(army(${a.id}))">合兵（${mates} 支）</button>`:''}
       <button class="sm" onclick="doReinforce(army(${a.id}),1)">补员 1 万（${fmtW(recruitCost(z))}）</button><button class="sm alt" onclick="doDisband(army(${a.id}))">裁撤</button></div>
       <div class="btns">${G.emp&&G.emp.army===a.id?`<button class="sm" onclick="doHuiluan()">回銮京师</button>`:!G.emp&&stepsBetween(a.at,KINGS,3)<=2?`<button class="sm gold" onclick="doQinzheng(army(${a.id}))">御驾亲征（精力 10）</button>`:''}</div>
-      <p class="hint">右键地图：调往该处；右键敌军：进剿；右键敌城：攻城。出了本朝疆土就要耗随军粮草，攻下沿途城池可续粮道。离御前越远，旨意送到越慢。月饷 ${fmtW(armyPay(a))} 万两。</p>`;}
+      <p class="hint">右键地图：调往该处；右键敌军：进剿；右键敌城：攻城。出了本朝疆土要靠粮道转运，离本境越远补得越少；敌军挡在粮道上就断了。离御前越远，旨意送到越慢。</p>`;}
   if(a.side===3)h+=`<div class="btns"><button class="sm" onclick="doZhaofu(army(${a.id}))">招抚（${fmtW(a.men*6)} 万两）</button><button class="sm" onclick="sendHunt(${a.id})">遣最近官军进剿</button></div>`;
   if(a.side===2&&a.raid)h+=`<p class="hint">入塞劫掠之师，${Math.max(0,Math.ceil((a.raid.until-G.day)/30))} 月后出塞。</p>`;
   return h;
@@ -260,7 +263,7 @@ function provCard(z,cell){
       <div class="m">实征 ${(provEff(z)*100).toFixed(0)}% · 岁赋基数 ${PROV_BASE[z].tax} 万两${p.exempt>0?` · <span class="g">蠲免中（${p.exempt} 月）</span>`:''}</div>
       <div class="btns"><button class="sm" onclick="doRelief('${z}')">赈济（${fmtW(reliefCost(z))} 万两）</button><button class="sm" ${p.exempt>0?'disabled':''} onclick="doExempt('${z}')">蠲免一年</button></div>`;}
   if(c){h+=`<div class="sub"><b>${c.name}</b> <span class="m">${s.o===1?'':SIDE[s.o].n+' · '}城防 ${s.fort} · 守备 ${menStr(s.gar)}${s.sack>0?' · <span class="r">兵燹</span>':''}</span>`;
-    if(s.o===1&&p)h+=`<div class="btns"><button class="sm" onclick="doRecruit(${cell},1)">募兵 1 万（${fmtW(recruitCost(z))}）</button><button class="sm" onclick="doRecruit(${cell},3)">募 3 万</button><button class="sm" onclick="doFortify(${cell})">修城（${fmtW(15*(1.1-os('gong')*.02))}）</button></div>`;
+    if(s.o===1&&p)h+=`<div class="btns">${Object.entries(RECRUIT).map(([t,R])=>`<button class="sm" ${t==='q'&&!canHorse(cell)?'disabled':''} onclick="doRecruit(${cell},1,'${t}')" data-tip="rec:${t}">募${R.n} 1 万（${fmtW(recruitTypeCost(z,1,t))}）</button>`).join('')}<button class="sm" onclick="doFortify(${cell})">修城（${fmtW(15*(1.1-os('gong')*.02))}）</button></div>`;
     const here=G.armies.filter(a=>a.at===cell);if(here.length)h+=here.map(armyRow).join('');
     h+=`</div>`;}
   return h;
@@ -348,6 +351,8 @@ document.addEventListener('mouseover',e=>{
   else if(k.startsWith('off:')){const o=OFF[k.slice(4)];h=`<b>${o.n}</b><br>${o.d}<br><span class="m">看重：${STAT[o.stat]}</span>`;}
   else if(k.startsWith('fac:')){const f=k.slice(4);h=`<b>${FACTIONS[f].n}</b><br>${FACTIONS[f].d}`;}
   else if(k.startsWith('st:'))h=STANCE_TIP[k.slice(3)];
+  else if(k.startsWith('rec:')){const R=RECRUIT[k.slice(4)];h=`<b>${R.n}</b><br>${R.d}<br><span class="m">${Math.round(R.days/30)} 月成军 · 饷 ×${(R.mix.b+R.mix.q*1.8+R.mix.h*1.3).toFixed(1)}</span>`;}
+  else if(WAR_TIP[k])h=WAR_TIP[k];
   else if(TIPS[k]&&G)h=TIPS[k]();
   if(!h)return;t.innerHTML=h;t.dataset.k=k;t.style.display='block';
   const r=el.getBoundingClientRect(),tr=t.getBoundingClientRect();
@@ -391,6 +396,9 @@ $('#t-how').onclick=()=>{$('#title').classList.add('off');openSheet(`<div class=
   <p>· <b>改革</b>：军政、财政、民生三系，各从三道奏议里择一推行——番薯、西洋大炮、开海、清丈……你的现代知识在这里。</p>
   <p>· <b>天下</b>：各省有民心、存粮、灾荒、吏治、兼并。小冰河期旱蝗不断，存粮见底就生民变。赈济、蠲免、募兵、修城都在地图上点省份。</p>
   <p>· <b>军务</b>：点军旗选中军团，<b>右键</b>任何地方调兵——行军、进剿、攻城，连出关直捣盛京都行。但要算粮道：出了本朝疆土，随军粮草一天天见底；冬天的关外会冻死人；山地走得慢、守方占便宜；旨意要靠驿马送到军前。胜算太低时将领会上疏请缓，你可以准奏、严旨催战，或赐尚方宝剑。也可以<b>御驾亲征</b>。</p>
+  <p>· <b>兵种</b>：每支军队由骑、步、火器组成。平原利骑，山地利步；火器在守城、结阵坚守时最狠，能挡住骑兵冲锋，但梅雨天打不响。所以对八旗，最好凭坚城、用火器，而不是出城野战。募兵时可选步卒、骑兵（只能在北方边地招）或火器营。</p>
+  <p>· <b>粮草</b>：军粮按「日」计，在本境每天补足。出境后靠粮道转运：离本境越远补得越少、脚价越贵，地图上选中军队可以看到金色的粮道。敌军挡在粮道上就会断粮。断粮后军队逃散、战力大减。可以花银子急运粮，或就地征粮（伤民心）。围城也是比粮：城中存粮吃光，城就守不住了。</p>
+  <p>· <b>军饷</b>：每支军队可定半饷、足饷或厚饷。太仓不够时先发正在打仗的军队，其余欠着。欠饷两月开始逃亡，三月以上会劫掠地方、哗变，四月以上不奉调。补发欠饷可以从太仓或内帑出；大战前发内帑<b>犒赏三军</b>，士气大涨。</p>
   <p>· <b>群臣 · 诏令</b>：对任何人下旨——召对、赏赐、廷杖、下狱、抄家、处斩。对天下下诏——罪己、勋戚输饷、查抄晋商、遣税监、与后金密议和款。一言立效，代价随后就到。</p>
   <p>· <b>史册</b>：你记得的历史。提前布防，或让它不再发生。</p>
   <p>· 京师陷落、或你积劳而崩，即告失败。撑过甲申（1644），便改写了结局。</p></div>

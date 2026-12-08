@@ -129,6 +129,14 @@ table.pt-t tr:hover td{background:#e8dab8;cursor:pointer}
 #fightres b{display:block;font-size:46px;letter-spacing:14px;font-weight:700;font-family:"Songti SC","STSong",serif;text-shadow:0 0 18px rgba(0,0,0,.9),0 2px 0 #000}#fightres b.w{color:#f6d36a}#fightres b.l{color:#e86a50}
 #fightres span{display:inline-block;margin-top:6px;background:rgba(20,12,6,.8);color:#ecd9a8;padding:4px 14px;border-radius:4px;font-size:14px}
 @keyframes fres{0%{opacity:0;transform:translate(-50%,-50%) scale(1.5)}12%{opacity:1;transform:translate(-50%,-50%) scale(1)}80%{opacity:1}100%{opacity:0}}
+#fight .mx{display:flex;align-items:center;gap:4px;font-size:10.5px;color:#b8a070;margin-top:2px}#fight .fr2 .mx{justify-content:flex-end}
+#fight .fx{display:flex;flex-wrap:wrap;gap:4px;padding:5px 10px 0;font-size:11.5px;min-height:4px}#fight .fx span{padding:1px 7px;border-radius:9px;background:#3a2a1a;border:1px solid #6a5434}
+#fight .fx .g{color:#a8d88a;border-color:#4a7a3a}#fight .fx .r{color:#f09a80;border-color:#8a3a2a}#fight .fx .y{color:#f3d26b;border-color:#8a7a3a}
+#fight .fb2{display:flex;gap:6px;align-items:center;padding:0 10px 9px}#fight .fb2 button{flex:none;padding:4px 10px;font-size:12.5px;font-family:inherit;color:#ecd9a8;background:#3a2a1a;border:1px solid #8a7a5a;border-radius:4px;cursor:pointer}
+#fight .fb2 button:disabled{opacity:.45;cursor:default}#fight .fb2 small{color:#b8a070;font-size:10.5px}#fight .fb2 .fd{margin-left:auto;font-size:12px;color:#b8a070}#fight .fb2 .fd b{color:#ecd9a8;font-size:14px}#fight .fb2 .r{color:#f09a80!important}#fight .fb2 .y{color:#f3d26b!important}
+#fight .fb{padding-bottom:6px}
+.mix{display:inline-flex;width:60px;height:7px;border-radius:2px;overflow:hidden;background:#555;vertical-align:middle}.mix i{display:block;height:100%}.mix .q{background:#c8843a}.mix .b{background:#8a8a70}.mix .h{background:#4a5a7a}
+.kv .pl{display:inline-flex;gap:2px}.owe{background:rgba(168,50,42,.08);border:1px solid rgba(168,50,42,.3);border-radius:4px;padding:3px 6px;margin:3px 0}
 #outliner .gl{background:linear-gradient(#3a2614,#2a1a0e);border:1px solid #b8904a;border-radius:5px;padding:6px 8px 5px;margin-bottom:6px}
 #outliner .gh{font-size:11.5px;color:#d8a845;letter-spacing:1px;display:flex;align-items:baseline;gap:4px}#outliner .gh b{font-size:14px;color:#f5e6c2;font-weight:600;letter-spacing:2px}#outliner .gh span{margin-left:auto;color:#9a8460;font-size:11px}
 #outliner .gi{display:flex;gap:6px;align-items:flex-start;font-size:12px;color:#e6d4a8;padding:3px 0;line-height:1.35}#outliner .gi i{flex:none;font-style:normal;width:14px;height:14px;border:1px solid #9a8460;border-radius:3px;margin-top:1px;display:grid;place-items:center;font-size:10px}
@@ -223,7 +231,7 @@ body.titling #top,body.titling #tabs,body.titling #drawer,body.titling #outliner
 <div id="modes"></div>
 <div id="log"></div>
 <div id="tip"></div><div id="toast"></div>
-<div id="fight" class="off"><div class="fh"></div><canvas id="fightcv"></canvas><div class="fs"><div class="fl"></div><div class="fo"></div><div class="fr2"></div></div><div class="fb"></div></div>
+<div id="fight" class="off"><div class="fh"></div><canvas id="fightcv"></canvas><div class="fs"><div class="fl"></div><div class="fo"></div><div class="fr2"></div></div><div class="fx"></div><div class="fb"></div><div class="fb2"></div></div>
 <div id="fightres" class="off"></div>
 <div id="modal" class="veil off"><div class="sheet" id="sheet"></div></div>
 <div id="end" class="off"><div class="sheet" id="endsheet"></div></div>
@@ -236,14 +244,15 @@ body.titling #top,body.titling #tabs,body.titling #drawer,body.titling #outliner
 <svg width="0" height="0" style="position:absolute"><defs>
 <symbol id="off" viewBox="0 0 60 46"><rect width="60" height="46" fill="#f1e5c8"/><ellipse cx="30" cy="50" rx="25" ry="17" style="fill:var(--robe)"/><path d="M22,36 L30,46 L38,36" fill="#f4ead2" opacity=".6"/><rect x="26" y="31" width="8" height="6" fill="#d9b58c"/><ellipse cx="30" cy="25" rx="9.5" ry="11" fill="#ecd0aa"/><path d="M25.5,24 h3.5 M31,24 h3.5" stroke="#3a2a1a" stroke-width="1.2"/><path d="M27,31 q3,2 6,0" stroke="#8a5a3a" fill="none"/><path d="M24,33 q6,10 12,0" style="fill:var(--beard)"/><rect x="20" y="9" width="20" height="9" rx="2" style="fill:var(--hat)"/><rect x="22.5" y="3" width="15" height="9" rx="4" style="fill:var(--hat)"/><ellipse cx="10" cy="13" rx="10" ry="2.6" style="fill:var(--wing)"/><ellipse cx="50" cy="13" rx="10" ry="2.6" style="fill:var(--wing)"/></symbol>
 </defs></svg>
-<script src="mapdata.js?v=3"></script>
-<script src="js/data.js?v=3"></script>
-<script src="js/sim.js?v=3"></script>
-<script src="js/events.js?v=3"></script>
-<script src="js/art.js?v=3"></script>
-<script src="js/goals.js?v=3"></script>
-<script src="js/battle.js?v=3"></script>
-<script src="js/edicts.js?v=3"></script>
-<script src="js/map.js?v=3"></script>
-<script src="js/ui.js?v=3"></script>
+<script src="mapdata.js?v=4"></script>
+<script src="js/data.js?v=4"></script>
+<script src="js/sim.js?v=4"></script>
+<script src="js/events.js?v=4"></script>
+<script src="js/art.js?v=4"></script>
+<script src="js/goals.js?v=4"></script>
+<script src="js/war.js?v=4"></script>
+<script src="js/battle.js?v=4"></script>
+<script src="js/edicts.js?v=4"></script>
+<script src="js/map.js?v=4"></script>
+<script src="js/ui.js?v=4"></script>
 </body></html>

@@ -216,9 +216,9 @@ const EV={
       {t:'诏天下勤王',d:'最近的四支大军入援',fx(){rallyTo(KINGS,4);}},
     ]},
   mutiny:{kick:'兵变',title:'欠饷哗变',
-    text:c=>{const a=army(c.a);return a?`${a.n}欠饷 ${a.arrears} 月，士卒鼓噪，围困主将，索要饷银。`:'哗变已平息。';},
-    opts:c=>{const a=army(c.a);if(!a)return[{t:'知道了',d:'',fx(){}}];const need=Math.ceil(a.men*3);return[
-      {t:`发内帑 ${need} 万两`,d:'欠饷补足，士气 +25',fx(){G.privy-=need;a.arrears=0;a.mor=Math.min(100,a.mor+25);}},
+    text:c=>{const a=army(c.a);return a?`${a.n}欠饷 ${a.arrears} 月（共 ${fmtW(a.owe||0)} 万两），士卒鼓噪，围困主将，索要饷银。`:'哗变已平息。';},
+    opts:c=>{const a=army(c.a);if(!a)return[{t:'知道了',d:'',fx(){}}];const need=Math.ceil(a.owe||a.men*3);return[
+      {t:`发内帑 ${need} 万两`,d:'欠饷补足，士气 +25',fx(){G.privy-=need;a.arrears=0;a.owe=0;a.mor=Math.min(100,a.mor+25);a.disobey=false;}},
       {t:'弹压首恶',d:'员额 −30%，溃卒投入流寇',fx(){const lost=a.men*.3;a.men-=lost;a.mor-=10;if(lost>.5&&CELLS[a.at].zone in G.prov)spawnRebel(a.at,lost*.7);}},
     ];}},
   impeach:{kick:'党争',title:'弹章交上',
