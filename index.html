@@ -214,6 +214,8 @@ table.pt-t tr:hover td{background:#e8dab8;cursor:pointer}
 #intro .lines p{margin:0 0 6px;opacity:0;transition:opacity 1.2s}#intro .lines p.on{opacity:1}#intro .lines .red{color:#e0735c}
 #intro .go{margin-top:40px;font-size:13px;color:#8a7a5a;letter-spacing:4px}
 #end{background:rgba(18,12,8,.82)}#end .sheet{max-width:540px;text-align:center}#end h2{font-size:34px;letter-spacing:12px}
+#title .diffs{width:340px}#title .diffs button{letter-spacing:10px}#title .diffs small{display:block;font-size:11.5px;letter-spacing:1px;color:#b8a888;margin-top:5px}#title .diffs .back{font-size:14px;padding:8px}
+#title .btns.off,#title .diffs.off{display:none}
 #title .featline{font-size:12px;color:#a89870;letter-spacing:2px;margin-top:-4px;min-height:14px}#title .featline b{color:#e8c878}
 .ocard .kn{position:absolute;right:8px;bottom:5px;font-style:normal;font-size:11px;color:#b8a888;font-family:Georgia,serif}
 #end .feats{margin:4px 0 14px;text-align:center}#end .fh{font-size:13px;color:#7a6a50;margin-bottom:8px}#end .fh b{color:#a8322a}#end .fl{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
@@ -223,6 +225,39 @@ table.pt-t tr:hover td{background:#e8dab8;cursor:pointer}
 #end .stats div{background:#f6ecd8;border:1px solid #c9b48c;border-radius:5px;padding:7px}#end .stats b{display:block;font-size:20px;font-weight:500}
 body.titling #top,body.titling #tabs,body.titling #drawer,body.titling #outliner,body.titling #selcard,body.titling #emperor,body.titling #log,body.titling #modes{display:none!important}
 @media (max-width:1100px){#drawer{width:360px}#log{display:none}#modes{left:8px;bottom:96px}#emperor{width:300px}}
+#drawer .tjh{font-family:'Ma Shan Zheng',serif;font-size:22px;letter-spacing:.5em;color:#7a1a10;border-bottom:1px solid #b9a27e;margin:14px 0 4px;padding-bottom:2px}
+#drawer .rc.gw{position:relative;margin:6px 0}#drawer .rc.gw.done{opacity:.55}#drawer .rc.gw .mod{font-size:11px;color:#6a5a3a;font-style:italic}
+
+/* —— 回合制 —— */
+#b-end{background:linear-gradient(#8a2a1c,#6a1c12);color:#f6e6c0;border:1px solid #e0b060;border-radius:6px;padding:7px 16px;font-size:14.5px;letter-spacing:2px;margin-left:8px;cursor:pointer;font-family:inherit;box-shadow:0 0 0 2px rgba(224,176,96,.15)}
+#b-end:hover:not(:disabled){filter:brightness(1.15)}#b-end:disabled{opacity:.8;cursor:default}#b-end.busy{background:#3a2a1a;letter-spacing:0}#b-end small{font-size:11px;opacity:.8}
+#b-dibao{position:relative}#b-dibao i{position:absolute;top:-6px;right:-6px;background:#7a6a4a;color:#fff;font-style:normal;font-size:10px;border-radius:8px;padding:0 5px;line-height:15px}#b-dibao i.must{background:#c0392b}
+.res.clk{cursor:pointer}
+#playbar{position:absolute;top:56px;left:50%;transform:translateX(-50%);width:320px;height:20px;background:rgba(30,20,10,.75);border:1px solid #8a6a3a;border-radius:10px;overflow:hidden;z-index:5;display:none}
+#playbar i{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(90deg,#7a2418,#c8941c);transition:width .1s linear}
+#playbar span{position:relative;display:block;text-align:center;font-size:12px;line-height:20px;color:#f6e6c0;letter-spacing:3px}
+#actfb{position:absolute;left:50%;bottom:96px;transform:translateX(-50%);max-width:560px;min-width:300px;background:rgba(246,236,214,.97);border:1px solid #8a6a3a;border-left:4px solid #a8322a;border-radius:6px;padding:8px 12px;z-index:30;box-shadow:0 6px 20px rgba(0,0,0,.35);font-size:13px;animation:fbIn .35s ease}
+#actfb.off{display:none}@keyframes fbIn{from{opacity:0;transform:translate(-50%,10px)}to{opacity:1;transform:translate(-50%,0)}}
+#actfb .why,.dibao .why{display:block;color:#6a5a3a;font-size:12px;margin-top:2px}
+.chs{display:flex;flex-wrap:wrap;gap:4px;margin-top:5px}.chs span{font-size:11.5px;padding:1px 6px;border-radius:9px;background:#efe2c6;border:1px solid #c9b48a}
+.chs span.g{color:#2f6a3a;border-color:#8ab890}.chs span.r{color:#a8322a;border-color:#d8a090}.chs span.gl{font-weight:600;background:#f8ecd0}
+.sheet.dibao{width:min(760px,94vw);max-height:88vh;overflow:auto}
+.dibao h5{margin:14px 0 6px;border-bottom:1px solid #c9b48a;color:#7a1a10;font-size:14px;letter-spacing:2px}.dibao h5 small{letter-spacing:0;color:#6a5a3a;font-weight:400}
+.dbgl{display:flex;gap:14px;align-items:center;background:#f3e6c8;border:1px solid #c9b48a;border-radius:8px;padding:6px 10px;cursor:pointer}.dbgl .big{font-size:18px}.dbgl .big b{font-size:26px;color:#7a1a10}
+.dibao .act{padding:5px 8px;margin:4px 0;background:rgba(255,250,235,.6);border-left:3px solid #c8941c;border-radius:3px;font-size:13px}
+.dibao .bt{display:flex;gap:10px;align-items:baseline;padding:3px 0;font-size:13px}.dibao .bt.w b{color:#2f6a3a}.dibao .bt.l b{color:#a8322a}
+.dibao details.ev{margin:4px 0;font-size:13px}.dibao details.ev summary{cursor:pointer}.dibao details.ev .lead{margin:6px 0 6px 14px;font-size:12.5px}.dibao details.ev .fx span{font-size:11px}
+.dibao .og{font-size:12.5px;padding:2px 0 2px 10px;border-left:2px solid #b9a27e;margin:3px 0}
+.dibao .dk{display:flex;justify-content:space-between;align-items:center;padding:6px 8px;margin:4px 0;background:#f6ecd8;border:1px solid #c9b48a;border-radius:5px}.dibao .dk.must{border-color:#c0392b;background:#f8e4d8}
+.dibao .lg{font-size:12.5px;padding:1px 0}.dibao .lg span{color:#8a7a5a;margin-right:6px}
+svg.radar polygon.grid,svg.radar line.grid,svg.gline line.grid{fill:none;stroke:#c9b48a;stroke-width:1}svg.radar polygon.now{fill:rgba(168,50,42,.25);stroke:#a8322a;stroke-width:2}svg.radar polygon.old{fill:none;stroke:#8a7a5a;stroke-dasharray:3 3}
+svg.radar text,svg.gline text{font-size:11px;fill:#5a4a2a}svg.gline polyline.now{fill:none;stroke:#a8322a;stroke-width:2.2}svg.gline .dot{fill:#a8322a}
+.glwrap{display:flex;gap:16px;align-items:center;flex-wrap:wrap}.glwrap table{flex:1;min-width:240px}
+.ocard .by{font-size:11.5px;color:#6a5a3a;margin:2px 0}.ocard .by .ftag{font-size:10px}.ocard.gen{opacity:.82;background:#efe6d2}.ocard:disabled{opacity:.45;cursor:not-allowed}.dkhint{text-align:center;margin-top:6px}
+.fzr{display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin:5px 0}.fzr>span{font-size:12px;color:#6a5a3a;width:30px}.fzr .sm.on{background:#7a2418;color:#f6e6c0;border-color:#e0b060}
+.lead.xf{display:flex;gap:8px;align-items:center;margin:6px 0;padding:5px;background:rgba(255,250,235,.5);border-radius:5px}.lead.xf>div{flex:1;font-size:12.5px}
+.xfl{display:grid;grid-template-columns:1fr 1fr;gap:3px}.xfr{display:flex;gap:6px;align-items:baseline;font-size:12.5px;padding:3px 6px;border:1px solid #d8c8a4;border-radius:4px;cursor:pointer;background:rgba(255,250,235,.5)}.xfr span:first-child{color:#6a5a3a;width:42px}
+.ol.stale{opacity:.6;font-style:italic}
 </style></head><body class="titling">
 <canvas id="map"></canvas><div class="vig"></div>
 <div id="top">
@@ -230,16 +265,17 @@ body.titling #top,body.titling #tabs,body.titling #drawer,body.titling #outliner
   <div class="res" data-tip="tre"><small>太仓银（万两）</small><b id="r-tre">0</b></div>
   <div class="res" data-tip="privy"><small>内帑</small><b id="r-privy">0</b></div>
   <div class="res" data-tip="auth"><small>皇威</small><b id="r-auth">0</b></div>
-  <div class="res" data-tip="energy"><small>精力</small><b id="r-energy">0</b></div>
+  <div class="res" data-tip="energy"><small>行动点</small><b id="r-energy">0</b></div>
+  <div class="res clk" data-tip="gl" onclick="openGuoli()"><small>国势</small><b id="r-gl">0</b></div>
   <div class="res" data-tip="susp"><small>猜忌</small><b id="r-susp">0</b></div>
   <div class="res" data-tip="mor"><small>天下民心</small><b id="r-mor">0</b></div>
   <div class="res" data-tip="army"><small>官军</small><b id="r-army">0</b></div>
   <div class="sp"></div>
   <div id="date">天启七年</div>
-  <div id="speed"><button data-s="0">❚❚</button><button data-s="1">1</button><button data-s="2">2</button><button data-s="3">3</button><button data-s="4">4</button></div>
+  <button class="tb" id="b-dibao">邸报</button><button id="b-end">结束本季 ▸</button>
   <button class="tb" id="b-aud" onclick="audToggle()">♪</button><button class="tb" id="b-save">存档</button><button class="tb" id="b-fit">⌖</button>
 </div>
-<div id="paused">暂 停</div>
+<div id="paused">暂 停</div><div id="playbar"><i></i><span>推演本季 · 九十日</span></div><div id="actfb" class="off"></div>
 <div id="tabs"></div>
 <div id="drawer" class="panel off"></div>
 <div id="outliner"></div>
@@ -256,25 +292,31 @@ body.titling #top,body.titling #tabs,body.titling #drawer,body.titling #outliner
 <div id="title">
   <div class="hwrap"><h1>崇 祯</h1><div class="stamp">天命未绝</div></div><div class="sub">一六二七 — 一六四四</div>
   <div class="btns"><button class="primary" id="t-new">登 基</button><button id="t-load" class="off">续 朝</button><button id="t-how">玩 法</button></div>
+  <div class="btns diffs off" id="t-diff"></div>
   <div class="featline" id="t-feats"></div>
   <div class="note">一个现代人，醒来成了崇祯皇帝 · 用人、理财、改革、征战——十七年后，大明将亡</div>
 </div>
 <svg width="0" height="0" style="position:absolute"><defs>
 <symbol id="off" viewBox="0 0 60 46"><rect width="60" height="46" fill="#f1e5c8"/><ellipse cx="30" cy="50" rx="25" ry="17" style="fill:var(--robe)"/><path d="M22,36 L30,46 L38,36" fill="#f4ead2" opacity=".6"/><rect x="26" y="31" width="8" height="6" fill="#d9b58c"/><ellipse cx="30" cy="25" rx="9.5" ry="11" fill="#ecd0aa"/><path d="M25.5,24 h3.5 M31,24 h3.5" stroke="#3a2a1a" stroke-width="1.2"/><path d="M27,31 q3,2 6,0" stroke="#8a5a3a" fill="none"/><path d="M24,33 q6,10 12,0" style="fill:var(--beard)"/><rect x="20" y="9" width="20" height="9" rx="2" style="fill:var(--hat)"/><rect x="22.5" y="3" width="15" height="9" rx="4" style="fill:var(--hat)"/><ellipse cx="10" cy="13" rx="10" ry="2.6" style="fill:var(--wing)"/><ellipse cx="50" cy="13" rx="10" ry="2.6" style="fill:var(--wing)"/></symbol>
 </defs></svg>
-<script src="mapdata.js?v=7"></script>
-<script src="js/data.js?v=7"></script>
-<script src="js/sim.js?v=7"></script>
-<script src="js/events.js?v=7"></script>
-<script src="js/art.js?v=7"></script>
-<script src="js/goals.js?v=7"></script>
-<script src="js/war.js?v=7"></script>
-<script src="js/powers.js?v=7"></script>
-<script src="js/memorials.js?v=7"></script>
-<script src="js/feats.js?v=7"></script>
-<script src="js/audio.js?v=7"></script>
-<script src="js/battle.js?v=7"></script>
-<script src="js/edicts.js?v=7"></script>
-<script src="js/map.js?v=7"></script>
-<script src="js/ui.js?v=7"></script>
+<script src="mapdata.js?v=9"></script>
+<script src="js/data.js?v=9"></script>
+<script src="js/sim.js?v=9"></script>
+<script src="js/events.js?v=9"></script>
+<script src="js/art.js?v=9"></script>
+<script src="js/goals.js?v=9"></script>
+<script src="js/war.js?v=9"></script>
+<script src="js/powers.js?v=9"></script>
+<script src="js/memorials.js?v=9"></script>
+<script src="js/feats.js?v=9"></script>
+<script src="js/audio.js?v=9"></script>
+<script src="js/battle.js?v=9"></script>
+<script src="js/edicts.js?v=9"></script>
+<script src="js/fate.js?v=9"></script>
+<script src="js/tianji.js?v=9"></script>
+<script src="js/local.js?v=9"></script>
+<script src="js/intel.js?v=9"></script>
+<script src="js/turn.js?v=9"></script>
+<script src="js/map.js?v=9"></script>
+<script src="js/ui.js?v=9"></script>
 </body></html>

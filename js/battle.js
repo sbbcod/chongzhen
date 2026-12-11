@@ -7,9 +7,8 @@ function fightAt(cell,ming,foe){
   G.fights=G.fights||{};let F=G.fights[cell];
   if(!F){const m0=ming.reduce((s,a)=>s+a.men,0),f0=foe.reduce((s,a)=>s+a.men,0);
     F=G.fights[cell]={cell,start:G.day,m0,f0,lossM:0,lossF:0,days:0,stance:'',charge:0,cd:0,side:foe[0].side,mIds:[],fIds:[],mN:[],fN:[]};
-    const big=foe[0].side===2||m0+f0>=10||stepsBetween(cell,KINGS,4)<=2;
-    if(big&&!G.fightHide?.[cell]&&typeof document!=='undefined'&&$('#fight')){if(!FV||!G.fights[FV.cell])openFight(cell);if(G.speed>2&&!G.paused){G.speed=2;updateTop();toast(`${CELLS[cell].name}开战 · 时间已放慢`);}}
-    if(big&&typeof sfx==='function')sfx('alarm');}
+    const emp=G.emp&&ming.some(a=>a.id===G.emp.army);       // 只有御驾所在之战，你才能亲临指挥
+    if(emp&&typeof document!=='undefined'&&$('#fight')){if(!FV||!G.fights[FV.cell])openFight(cell);if(typeof sfx==='function')sfx('alarm');}}
   for(const a of ming)if(!F.mIds.includes(a.id)){F.mIds.push(a.id);F.mN.push(a.n);}
   for(const a of foe)if(!F.fIds.includes(a.id)){F.fIds.push(a.id);F.fN.push(leaderName(a));}
   if(F.cd>0)F.cd--;
@@ -25,13 +24,40 @@ function fightsEnd(){
     const win=m&&!f,nm=CELLS[cell].name,back=!win&&F.retreat;
     const r={cell,win,title:win?(F.lossM>F.lossF*1.2?`${nm}惨胜`:`${nm}大捷`):back?`${nm}·全师而退`:`${nm}败绩`,sub:`斩敌 ${lossStr(F.lossF)} · 我军折损 ${lossStr(F.lossM)} · 鏖战 ${F.days} 日`,day:G.day,big:(F.side===2||F.m0+F.f0>=6)&&(F.days>=2||F.lossF+F.lossM>=.5)};
     G.lastFight=r;
+    const lagged=typeof intelFight==='function'&&!(G.emp&&F.mIds.includes(G.emp.army))&&intelFight(r,F);
     if(FV&&FV.cell===cell){FV.result=r;FV.endAt=performance.now();if(r.big)fightBanner(r,true);}
-    else if(r.big&&typeof document!=='undefined'&&$('#fightres'))fightBanner(r);
+    else if(!lagged&&r.big&&typeof document!=='undefined'&&$('#fightres'))fightBanner(r);
   }
 }
 const lossStr=m=>m<.1?'数百':menStr(m);
+/* ---------- 方略：皇帝只定大略，阵前由主将决断 ---------- */
+const DOC={hold:{n:'坚壁固守',d:'凭城结阵，不轻出战',tip:'伤亡少，杀伤也少；只迎击明显弱于己的敌军。<br>刚愎、骁勇之将可能违令出战。'},
+  steady:{n:'稳扎稳打',d:'见可而进，知难而退',tip:'均衡。胜算七八成以上才主动迎敌。'},
+  bold:{n:'激进进攻',d:'主动寻敌，强攻城池',tip:'敌我伤亡都加大；胜则大胜，败则大溃。攻城一律强攻。<br>主抚或老迈之将可能逗留不进。'},
+  chase:{n:'穷追猛打',d:'咬住流寇，追出省界',tip:'镇守之军会追出辖省，敌溃后多杀伤。<br>远离城池容易断粮、中伏。'}};
+const docOf=a=>a.doc||'steady';
+function setDoc(id,k){const a=army(id);if(!a||docOf(a)===k)return;if(!spend(2))return;a.doc=k;
+  const s=G.cs[a.at].siege;if(s&&s.side===1)s.mode=k==='bold'?'gong':'wei';
+  logMsg(`令${a.n}${DOC[k].n}`,'ming');refresh();}
+// 这一仗实际怎么打：方略 + 主将的性子
+function battleStance(ming,F){
+  if(G.emp&&ming.some(a=>a.id===G.emp.army))return F.stance;
+  const lead=ming.slice().sort((x,y)=>y.men-x.men)[0];let d=docOf(lead);const c=chById(lead.lead);
+  if(!F.dev){F.dev=1;
+    if(c&&d==='hold'&&(c.traits.includes('刚愎')||c.traits.includes('骁勇'))&&rnd()<.35){F.devTo='bold';logMsg(`${c.n}不耐坚守，违令出城浪战`,'bad');}
+    else if(c&&d==='bold'&&(c.traits.includes('主抚')||c.traits.includes('老迈')||c.loy<35)&&rnd()<.4){F.devTo='hold';logMsg(`${c.n}畏敌逗留，不肯力战`,'bad');}}
+  if(F.devTo)d=F.devTo;
+  return d==='hold'?'hold':d==='bold'?'die':'';
+}
+// 知兵之将见势不妙会自己撤
+function generalRetreat(F,ming,pm,pf){
+  if(F.retreat||F.days<2||G.emp&&ming.some(a=>a.id===G.emp.army))return;
+  const lead=ming.slice().sort((x,y)=>y.men-x.men)[0],c=chById(lead.lead),d=F.devTo||docOf(lead);
+  if(d==='bold'||!c)return;
+  if(pm/Math.max(.01,pf)<(d==='hold'?.55:.45)&&(c.traits.includes('知兵')||c.jun>=6||rnd()<.25)){F.retreat=1;const n=CELLS[F.cell].name;if(retreatFrom(F.cell))logMsg(`${c.n}见敌势大，自${n}全师而退`,'ming');}
+}
 function setStance(k){
-  const F=FV&&G.fights&&G.fights[FV.cell];if(!F)return;
+  const F=FV&&G.fights&&G.fights[FV.cell];if(!F)return;if(!(G.emp&&F.mIds.includes(G.emp.army))){toast('阵前之事，由主将决断');return;}
   if(k==='charge'){if(F.cd>0){toast(`冲锋还需 ${F.cd} 日整顿`);return;}F.charge=1;F.cd=10;FV.surge=performance.now();sfx('clash');setTimeout(()=>sfx('crowd'),250);logMsg(`${CELLS[F.cell].name}：官军奋勇冲锋`,'ming');}
   else if(k==='retreat'){retreatFrom(F.cell);return;}
   else{F.stance=F.stance===k?'':k;if(F.stance)sfx(k==='hold'?'volley':'drum');logMsg(`${CELLS[F.cell].name}：令官军${k==='die'?'死战不退':k==='hold'?'结阵坚守':'照常接战'}`,'ming');}
@@ -39,11 +65,11 @@ function setStance(k){
 }
 function retreatFrom(cell){
   const own=CELLS[cell].nbrs.filter(j=>G.cs[j].o===1&&!G.armies.some(b=>b.at===j&&hostile(1,b.side)));
-  if(!own.length){toast('四面皆敌，无路可退！');return;}
+  if(!own.length){toast('四面皆敌，无路可退！');return false;}
   const to=own.reduce((x,y)=>G.cs[x].fort>=G.cs[y].fort?x:y);
   for(const a of G.armies.filter(a=>a.at===cell&&a.side===1)){a.path=[to];a.hop=0;a.pend=null;a.mis={k:'hold'};a.rout=Math.ceil(hopDays(cell,to,speedOf(a)))+1;a.mor=Math.max(5,a.mor-6);a.men*=.97;}
   const F=G.fights&&G.fights[cell];if(F)F.retreat=1;
-  logMsg(`官军自${CELLS[cell].name}有序撤退`,'ming');sfx('send');
+  logMsg(`官军自${CELLS[cell].name}有序撤退`,'ming');sfx('send');return true;
 }
 function fightBanner(r,soundOnly){
   if(typeof sample==='function'&&sample(r.win?'win':'lose')){if(soundOnly)return;}else if(soundOnly){if(r.win){tone(392,.18,'triangle',.06);tone(523,.3,'triangle',.06,0,.16);tone(659,.5,'triangle',.06,0,.32);}else{tone(220,.5,'sine',.07,-60);tone(165,.7,'sine',.06,-40,.25);}return;}

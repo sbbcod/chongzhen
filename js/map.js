@@ -92,7 +92,7 @@ function rebuildTerritory(){
 const ramp=(t,a,b)=>{t=clamp(t,0,1);return`rgb(${Math.round(lerp(a[0],b[0],t))},${Math.round(lerp(a[1],b[1],t))},${Math.round(lerp(a[2],b[2],t))})`;};
 const BAD=[196,92,70],GOOD=[226,214,150];
 function modeColor(z){
-  const p=G.prov[z];if(!p)return null;
+  if(!G.prov[z])return null;const p=provShown(z);
   if(mapMode==='mor')return ramp(p.mor/80,BAD,GOOD);
   if(mapMode==='grain')return ramp(p.grain/70,BAD,GOOD);
   if(mapMode==='land')return ramp(1-p.land/80,BAD,GOOD);
@@ -199,7 +199,7 @@ function drawArmies(now){
   HIT=[];
   const stack={};let preview=null;
   const selA=G.sel&&G.sel.k==='army'?army(G.sel.id):null;
-  if(selA){
+  if(selA&&selA.side===1){
     // 行军路线
     const pts=[armyPos(selA)];let prev=selA.at;for(const j of selA.path){const m=midOf(prev,j);pts.push(m,{x:CELLS[j].cx,y:CELLS[j].cy});prev=j;}
     if(pts.length>1){ctx.setLineDash([px(7),px(5)]);ctx.lineDashOffset=-px(now/30);ctx.strokeStyle=SIDE[selA.side].seal;ctx.lineWidth=px(2.2);
@@ -220,15 +220,16 @@ function drawArmies(now){
   }
   const k=Math.max(.75,Math.min(1.25,cam.s/cam.fit/1.4));
   for(const a of G.armies){
-    const p=armyPos(a),key=a.at+'_'+(a.path.length&&a.hop>0?a.path[0]:'');const n=stack[key]=(stack[key]||0)+1;
+    const sn=seenOf(a);if(!sn)continue;const stale=!sn.fresh;
+    const p=stale?{x:CELLS[sn.at].cx,y:CELLS[sn.at].cy}:armyPos(a),key=(stale?sn.at:a.at)+'_'+(!stale&&a.path.length&&a.hop>0?a.path[0]:'');const n=stack[key]=(stack[key]||0)+1;
     const x=p.x+px((n-1)*6*k),y=p.y-px(14*k)-px((n-1)*16*k);
-    const S=SIDE[a.side],t=menStr(a.men);ctx.font=`${px(11.5*k)}px ${FONT}`;
+    const S=SIDE[a.side],t=a.side===1?menStr(a.men):(stale?'?':'')+roughMen(sn.men).replace('约 ','~');ctx.font=`${px(11.5*k)}px ${FONT}`;ctx.globalAlpha=stale?.55:1;
     const w=Math.max(px(26*k),ctx.measureText(t).width+px(12*k)),h=px(15*k);
     ctx.fillStyle='rgba(30,20,10,.35)';ctx.fillRect(x-w/2+px(1.5),y-h/2+px(1.5),w,h);
     ctx.fillStyle=S.seal;ctx.fillRect(x-w/2,y-h/2,w,h);
     // 士气条
     ctx.fillStyle='rgba(0,0,0,.35)';ctx.fillRect(x-w/2,y+h/2-px(2.4*k),w,px(2.4*k));
-    ctx.fillStyle=a.mor>60?'#a8d88a':a.mor>30?'#f3d26b':'#ef7a62';ctx.fillRect(x-w/2,y+h/2-px(2.4*k),w*a.mor/100,px(2.4*k));
+    if(a.side===1){ctx.fillStyle=a.mor>60?'#a8d88a':a.mor>30?'#f3d26b':'#ef7a62';ctx.fillRect(x-w/2,y+h/2-px(2.4*k),w*a.mor/100,px(2.4*k));}
     ctx.fillStyle='#f6ecd8';ctx.fillText(t,x,y-px(1));
     if(a.side===1&&a.arrears>0){ctx.fillStyle='#ef7a62';ctx.beginPath();ctx.arc(x+w/2,y-h/2,px(3.5),0,TAU);ctx.fill();}
     if(a.side===1&&a.food!=null&&a.food<45){ctx.fillStyle='rgba(0,0,0,.35)';ctx.fillRect(x-w/2,y+h/2,w,px(2.4*k));ctx.fillStyle=a.food>20?'#c9a050':'#d0583c';ctx.fillRect(x-w/2,y+h/2,w*a.food/FOOD_CAP,px(2.4*k));}
@@ -240,7 +241,7 @@ function drawArmies(now){
     if(selA===a){ctx.strokeStyle='#f3d26b';ctx.lineWidth=px(2);ctx.strokeRect(x-w/2-px(2),y-h/2-px(2),w+px(4),h+px(4));}
     if(cam.s/cam.fit>1.5||selA===a){const nm=a.side===1?a.n:leaderName(a);ctx.font=`${px(10)}px ${FONT}`;ctx.lineWidth=px(3);ctx.strokeStyle='rgba(244,234,210,.92)';
       ctx.strokeText(nm,x,y-h/2-px(7));ctx.fillStyle=S.ink;ctx.fillText(nm,x,y-h/2-px(7));}
-    const[sx,sy]=w2s(x,y);HIT.push({x:sx,y:sy,w:w*cam.s/2+4,h:h*cam.s/2+4,id:a.id});
+    ctx.globalAlpha=1;const[sx,sy]=w2s(x,y);HIT.push({x:sx,y:sy,w:w*cam.s/2+4,h:h*cam.s/2+4,id:a.id});
   }
   if(preview)preview();
 }
@@ -299,7 +300,7 @@ function showTip(x,y){
   if(!G||G.hover==null)return;const t=$('#tip');
   const a=armyAt(x,y);let h;
   if(a)h=armyTip(a);
-  else{const c=CELLS[G.hover],s=G.cs[c.id],p=G.prov[c.zone];
+  else{const c=CELLS[G.hover],s=G.cs[c.id],p=G.prov[c.zone]?provShown(c.zone):null;
     h=`<b>${c.name}</b>　<span class="m">${c.zone}${c.type==='capital'?' · 首府':c.type==='outpost'?' · 边镇':c.wall?' · 边墙':''}</span><br>${s.o===1?'':SIDE[s.o].n==='后金'?G.jin.name:SIDE[s.o].n}`;
     h+=`城防 ${s.fort}　守备 ${menStr(s.gar)}　<span class="m">${RUGN[RUG[c.id]]}</span>`;
     if(s.sack>0)h+=`<br><span class="r">兵燹之后，${s.sack} 月难复</span>`;
@@ -309,6 +310,6 @@ function showTip(x,y){
   const r=t.getBoundingClientRect();t.style.left=Math.min(innerWidth-r.width-8,x+16)+'px';t.style.top=Math.min(innerHeight-r.height-8,y+16)+'px';
 }
 function armyTip(a){
-  const S=SIDE[a.side];
+  const S=SIDE[a.side];if(a.side!==1){const s=seenOf(a);return`<b>${leaderName(a)}</b>　<span class="m">${a.side===2?G.jin.name:S.n}</span><br>探报：${s?roughMen(s.men):'不详'}${s&&!s.fresh?`<br><span class="m">${Math.round(s.age/30)} 月前侦得于${CELLS[s.at].name}，今已不知去向</span>`:''}<br>${mixText(mixOf(a))}`;}
   return`<b>${a.side===1?a.n:leaderName(a)}</b>　<span class="m">${a.side===2?G.jin.name:S.n}${a.side===1?' · '+leaderName(a):''}</span><br>兵 ${menStr(a.men)} · 训练 ${a.q.toFixed(0)} · 士气 ${a.mor.toFixed(0)}<br>战力 ${power(a).toFixed(1)}${a.side===1&&a.food!=null?` · 粮 ${Math.floor(a.food)} 日`:''}<br>${mixText(mixOf(a))}${a.arrears?`<br><span class="r">欠饷 ${a.arrears} 月</span>`:''}${a.side===1&&!a.line?'<br><span class="r">粮道被断</span>':''}${a.pend?`<br><span class="m">旨意在途，${a.pend.due-G.day} 日后到</span>`:''}`;
 }

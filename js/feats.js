@@ -6,8 +6,10 @@ const FEATS_KEY='chongzhen-feats';
 const kouLeft=()=>G.armies.filter(a=>a.side===3).reduce((s,a)=>s+a.men,0);
 
 const FEATS=[
-  {id:'zhongxing',n:'中兴之主',d:'撑过甲申，后金已灭、流寇已靖',t:k=>k==='survive'&&G.flags.jinDead&&kouLeft()<5},
+  {id:'zhongxing',n:'中兴之主',d:'撑过甲申，后金已灭、流寇已靖，都城仍在北京',t:k=>k==='survive'&&G.flags.jinDead&&kouLeft()<5&&!G.flags.south},
   {id:'jiashen',n:'甲申无事',d:'撑过崇祯十七年',t:k=>k==='survive'},
+  {id:'nandu',n:'衣冠南渡',d:'迁都南京，并撑过甲申',t:k=>k==='survive'&&G.flags.south},
+  {id:'tianwang',n:'逆天改命',d:'在「天亡」难度下撑过甲申',t:k=>k==='survive'&&G.diff==='hard'},
   {id:'liting',n:'犁庭扫穴',d:'攻克盛京',t:()=>G.flags.jinDead},
   {id:'kou',n:'寇氛尽扫',d:'结局时天下已无流寇',t:()=>G.y>=1638&&kouLeft()<.5},
   {id:'yuan',n:'不杀督师',d:'袁崇焕活到最后',t:()=>G.y>=1640&&alive('袁崇焕')},

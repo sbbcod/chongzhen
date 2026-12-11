@@ -196,11 +196,11 @@ const EV={
     text:()=>`皇太极于清宁宫暴卒，未立储君。多尔衮与豪格争位，最终立六岁的福临，多尔衮摄政。`,
     opts:()=>[{t:'天赐良机？',d:`${'清'}军战力 −10%（一年后恢复）`,fx(){G.jin.mult-=.15;G.flags.htjDead=G.day;}}]},
   dashun:{kick:'崇祯十七年 · 西安',title:'李自成建大顺',cond:()=>kouMen()>12,
-    text:()=>`李自成在西安称王，国号大顺，改元永昌。他发布檄文，东渡黄河，兵锋直指北京。`,
+    text:()=>`${chuang()}在西安称王，国号大顺，改元永昌。他发布檄文，东渡黄河，兵锋直指北京。`,
     fore:'史载：三月十九日，大顺军入北京。帝自缢于煤山，年三十四。',
     opts:()=>[{t:'死守京师',d:'大顺军（18 万）东进京师 · 流寇所据之地不再自行收复',
       fx(){G.flags.shun=1;const kou=G.armies.filter(a=>a.side===3).sort((a,b)=>b.men-a.men)[0];
-        const at=kou?kou.at:CID['西安'];const a=spawnRebel(at,18,'李自成');a.q=55;a.raid={target:KINGS,until:G.day+600};rallyTo(KINGS,3);}}]},
+        const at=kou?kou.at:CID['西安'];const a=spawnRebel(at,18,chuang());a.q=55;a.raid={target:G.cs[CID['京师']].o===1?CID['京师']:KINGS,until:G.day+600};rallyTo(KINGS,3);}}]},
 
   /* ——————————————— 随机与系统 ——————————————— */
   capitalAlarm:{kick:'急报',title:'京师告急',

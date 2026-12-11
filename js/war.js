@@ -30,7 +30,7 @@ function fieldParts(a,cell,stance,wall){
   const inf=m.b*(r*.12+(dc?.15:0));
   return{cav,gun,inf};
 }
-function fieldMul(a,cell,stance,wall){const f=fieldParts(a,cell,stance,wall);return Math.max(.5,1+f.cav+f.gun+f.inf-.15);}
+function fieldMul(a,cell,stance,wall){const f=fieldParts(a,cell,stance,wall);return Math.max(.5,1+f.cav+f.gun+f.inf-.15+(typeof gwField==='function'?gwField(a):0));}
 
 /* ---------- 粮道 ---------- */
 function hostileCells(){const s=new Set();for(const b of G.armies)if(hostile(1,b.side)&&b.rout<=0)s.add(b.at);return s;}
