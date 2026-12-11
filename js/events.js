@@ -346,4 +346,5 @@ function checkEvents(){
   }
   if(G.flags.kongDue&&G.day>=G.flags.kongDue&&!G.ev.kongJin2){G.ev.kongJin2=1;if(army(G.flags.kong))queueEvent('kongJin');}
   if(G.flags.htjDead&&G.day-G.flags.htjDead>360){G.flags.htjDead=0;G.jin.mult+=.15;}
+  if(typeof memoTick==='function')memoTick();
 }

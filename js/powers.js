@@ -8,6 +8,7 @@
 const CHA_CELLS=['察哈尔','归化城','乌珠穆沁','鄂尔多斯'];
 const KOR_CELLS=['义州','咸兴','平壤','汉城','全州','釜山'];
 const TUSI_CELLS=['安顺'];
+const SEA_HARD=new Set(['福州','广州','杭州','苏州','宁波']); // 府城坚固，海寇只敢劫掠沿海州县
 const COAST=new Set(['福州','泉州','漳州','潮州','惠州','广州','肇庆','高州','雷州','琼州','宁波','绍兴','温州','杭州','松江','苏州','登州','莱州']);
 const CHA_RAID=['宣府','大同','延庆','偏关','榆林'];
 const POW_CHAR={4:{n:'林丹汗',born:1592,kind:'将',f:'xq'},5:{n:'李倧',born:1595,kind:'官',f:'dl'},6:{n:'郑芝龙',born:1604,kind:'将',f:'wd'},7:{n:'安邦彦',born:1580,kind:'将',f:'zd'},
@@ -95,7 +96,8 @@ function powRaidThink(a){
     if(h==null){logMsg(`${leaderName(a)}${a.side===6?'满载而去，扬帆出海':'远遁'}`,'dim');removeArmy(a);}else orderMove(a,h,a.mis);return;}
   if(a.path.length||G.cs[a.at].siege)return;
   if(a.at!==a.raid.target&&G.cs[a.raid.target].o===1){orderMove(a,a.raid.target,a.mis);return;}
-  const opts=CELLS[a.at].nbrs.filter(j=>G.cs[j].o===1&&powerCanPass(a,j)&&j!==KINGS&&sidePowerAt(j,1)<power(a)*.7);
+  if(a.side===6&&(a.raid.hits||0)>=2){a.raid.until=G.day;return;}
+  const opts=CELLS[a.at].nbrs.filter(j=>G.cs[j].o===1&&powerCanPass(a,j)&&j!==KINGS&&!(a.side===6&&SEA_HARD.has(CELLS[j].name))&&sidePowerAt(j,1)<power(a)*.7);
   if(opts.length){a.raid.target=pick(opts);orderMove(a,a.raid.target,a.mis);}
 }
 // 后金征伐：mis={k:'camp',side,cell?,until}
@@ -122,7 +124,7 @@ function jinCampaign(side,men,months,cell,name){
 
 /* ---------- 海寇 ---------- */
 function seaRaid(lead,name,men,targetName,days){
-  const t=targetName?cid(targetName):pick([...COAST].map(cid).filter(i=>G.cs[i].o===1));if(t==null)return null;
+  const t=targetName?cid(targetName):pick([...COAST].filter(n=>!SEA_HARD.has(n)).map(cid).filter(i=>G.cs[i].o===1));if(t==null)return null;
   const land=G.cs[t].o===1?t:t;
   const a=newArmy(6,name,land,men,55,{lead,mis:{k:'raid'},raid:{target:t,until:G.day+days,men0:men},mix:{b:.55,q:0,h:.45}});
   logMsg(`${lead}率${name}犯${CELLS[t].name}！`,'bad');
@@ -132,7 +134,8 @@ function seaRaid(lead,name,men,targetName,days){
 /* ---------- 被攻占时 ---------- */
 function powersOnCapture(id,side,prev){
   if(!G.dip)return;const c=CELLS[id],s=G.cs[id],p=G.prov[c.zone];
-  if((side===6||side===4)&&c.zone in PROV_BASE){s.tmp=1;s.sack=12;if(p){p.mor-=3;p.pop*=.992;}}
+  if((side===6||side===4)&&c.zone in PROV_BASE){s.tmp=1;s.sack=12;if(p){p.mor-=3;p.pop*=.992;}
+    for(const a of G.armies)if(a.side===side&&a.raid&&a.at===id)a.raid.hits=(a.raid.hits||0)+1;}
   if(prev===5&&side===2&&c.name==='汉城'&&!G.dip.kor.fallen)korFall();
   if(prev===4&&!sideCells(4).length&&G.dip.cha.alive)chaFall(side);
   if(prev===7&&!sideCells(7).length&&G.dip.tusi.alive&&!G.armies.some(a=>a.side===7))tusiEnd('war');
@@ -194,7 +197,7 @@ function powersMonth(){
   const S=D.sea;
   if(G.day>=S.next&&!G.flags.shun){
     if(S.zheng==='pirate'){seaRaid('郑芝龙','郑家船队',3+rnd(),null,60);S.next=G.day+240+rnd()*120;}
-    else if(G.y>=1630&&G.y<=1635&&S.liu<4){S.liu++;seaRaid('刘香','刘香船队',1.6+rnd(),pick(['泉州','漳州','潮州','惠州','福州']),50);S.next=G.day+260+rnd()*120;}
+    else if(G.y>=1630&&G.y<=1635&&S.liu<4){S.liu++;seaRaid('刘香','刘香船队',1.6+rnd(),pick(['泉州','漳州','潮州','惠州','温州']),50);S.next=G.day+260+rnd()*120;}
     else S.next=G.day+400;}
   // 土司
   const T=D.tusi;

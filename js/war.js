@@ -114,7 +114,7 @@ function payTick(){                           // 每月：先发交战之军，�
 function haulTick(){let h=0;for(const a of G.armies){if(a.haul){h+=a.haul;a.haul=0;}}G.haulLast=h;return h;}
 function setPayLv(id,lv){const a=army(id);if(!a||(a.payLv??1)===lv)return;a.payLv=lv;
   if(lv===0)a.mor=Math.max(5,a.mor-8);logMsg(`${a.n}改发${PAYLV[lv].n}`,'ming');G.ledger=computeLedger();refresh();}
-function doBuxiang(id,src){const a=army(id);if(!a||!(a.owe>0))return;const n=a.owe;
+function doBuxiang(id,src){const a=army(id);if(!a||!(a.owe>0))return;if(typeof sfx==='function')sfx('coin');const n=a.owe;
   if(src==='privy'){if(G.privy<n){toast('内帑不足');return;}G.privy-=n;G.auth=Math.min(100,G.auth+1);}
   else{if(G.tre<n){toast('太仓银不足');return;}G.tre-=n;}
   a.owe=0;a.arrears=0;a.mor=Math.min(100,a.mor+12);a.disobey=false;
@@ -123,7 +123,7 @@ function doBuxiangAll(){const L=G.armies.filter(a=>a.side===1&&a.owe>0).sort((x,
   for(const a of L){if(G.tre<a.owe)break;G.tre-=a.owe;a.owe=0;a.arrears=0;a.mor=Math.min(100,a.mor+12);a.disobey=false;n++;}
   if(!n){toast('太仓银不足');return;}logMsg(`太仓补发 ${n} 支军队欠饷`,'good');refresh();}
 const kaoCost=a=>Math.max(3,a.men*1.2);
-function doKaojun(id){const a=army(id);if(!a)return;
+function doKaojun(id){const a=army(id);if(!a)return;if(typeof sfx==='function')sfx('coin');
   if(a.kaoDay!=null&&G.day-a.kaoDay<60){toast(`刚犒赏过，${60-(G.day-a.kaoDay)} 日后再犒`);return;}
   const c=kaoCost(a);if(G.privy<c){toast('内帑不足');return;}
   G.privy-=c;a.kaoDay=G.day;a.mor=Math.min(100,a.mor+20);const l=chById(a.lead);if(l)l.loy=Math.min(100,l.loy+2);

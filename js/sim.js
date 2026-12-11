@@ -214,6 +214,7 @@ function computeLedger(){
   L.pin['皇庄矿课']=36*(.6+os('silijian')*.08)/12;
   L.pout['宫中用度']=60*(G.pol.palace===0?.5:1)/12;
   if(typeof powersLedger==='function')powersLedger(L);
+  if(typeof memoLedger==='function')memoLedger(L);
   L.tin=Object.values(L.in).reduce((a,b)=>a+b,0);L.tout=Object.values(L.out).reduce((a,b)=>a+b,0);
   L.pnet=Object.values(L.pin).reduce((a,b)=>a+b,0)-Object.values(L.pout).reduce((a,b)=>a+b,0);
   return L;
@@ -581,7 +582,7 @@ function checkCapitalThreat(){
   for(const a of G.armies){if(!hostile(1,a.side)||G.warned[a.id])continue;
     if(power(a)<defP*.35||G.day-(G.lastAlarm||-999)<60)continue;
     const d=stepsBetween(a.at,KINGS,4);
-    if(d<=3){G.warned[a.id]=1;G.lastAlarm=G.day;
+    if(d<=2||(d===3&&!['辽西','辽东'].includes(CELLS[a.at].zone))){G.warned[a.id]=1;G.lastAlarm=G.day;
       G.alarm={a:a.id,d,day:G.day};
       queueEvent('capitalAlarm',{a:a.id,d});}}
   const s=G.cs[KINGS],k='siege'+Math.floor(G.day/90);
@@ -683,7 +684,7 @@ function factionsMonth(){
   }
   // 党争：弹劾
   const angry=Object.keys(G.fac).filter(f=>G.fac[f].op<28&&f!=='xq'&&f!=='yd');
-  if(angry.length&&rnd()<.22)queueEvent('impeach',{f:pick(angry)});
+  if(angry.length&&rnd()<.22&&G.day-(G.lastImpeach||-999)>150){G.lastImpeach=G.day;queueEvent('impeach',{f:pick(angry)});}
 }
 function charsMonth(){
   for(const c of G.chars){
@@ -722,7 +723,7 @@ function springDisaster(){
 
 /* ---------- 玩家旨意 ---------- */
 function spend(n){if(G.energy<n){toast('精力不济，今日不宜再理政');return false;}G.energy-=n;return true;}
-function doRelief(z){const c=reliefCost(z);if(G.tre<c){toast('太仓银不足');return;}if(!spend(4))return;
+function doRelief(z){const c=reliefCost(z);if(G.tre<c){toast('太仓银不足');return;}if(!spend(4))return;sfx('coin');
   const k=execRate();G.tre-=c;const p=G.prov[z];p.grain=Math.min(100,p.grain+38*k);p.mor=Math.min(100,p.mor+(6+(has('yigong')?5:0))*k);G.stats.relief++;
   logMsg(`发帑赈济${z}（${c.toFixed(0)}万两，到民间约${Math.round(k*100)}%）`,'ming');refresh();}
 function doExempt(z){if(!spend(4))return;const p=G.prov[z];p.exempt=12;p.mor=Math.min(100,p.mor+8);logMsg(`蠲免${z}一年钱粮`,'ming');refresh();}

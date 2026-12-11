@@ -16,11 +16,12 @@ function renderLog(){const L=$('#log');if(!L||!G)return;L.innerHTML=G.logs.slice
 
 /* ---------- 声音 ---------- */
 let AC=null;
-function tone(f,d,type='sine',v=.05,slide=0,delay=0){try{AC=AC||new AudioContext();}catch(e){return;}
+function tone(f,d,type='sine',v=.05,slide=0,delay=0){if(typeof AUD!=='undefined'&&AUD.mute)return;v*=typeof AUD!=='undefined'?AUD.sfx/.7:1;try{AC=AC||new AudioContext();}catch(e){return;}
   const t=AC.currentTime+delay,o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.setValueAtTime(f,t);
   if(slide)o.frequency.exponentialRampToValueAtTime(Math.max(30,f+slide),t+d);
   g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(AC.destination);o.start(t);o.stop(t+d+.02);}
-function sfx(k){if(k==='select')tone(660,.05,'triangle',.03);else if(k==='send'){tone(196,.16,'triangle',.06,-40);}
+const SFXMAP={alarm:'drum',event:'paper',send:'march',choose:'seal'};
+function sfx(k){if(typeof sample==='function'&&sample(SFXMAP[k]||k))return;if(k==='select')tone(660,.05,'triangle',.03);else if(k==='send'){tone(196,.16,'triangle',.06,-40);}
   else if(k==='event'){tone(330,.3,'triangle',.05);tone(247,.5,'sine',.05,0,.15);}else if(k==='alarm'){for(let i=0;i<3;i++)tone(110,.18,'sine',.09,-20,i*.22);}}
 
 /* ---------- 人像 ---------- */
@@ -198,11 +199,11 @@ function alerts(){
   const A=[];
   if(G.tre<0)A.push(['r','国库亏空，各军欠饷','fin']);
   const arr=G.armies.filter(a=>a.side===1&&a.arrears>0).length;if(arr)A.push(['r',`${arr} 支官军欠饷`,'mil']);
-  for(const a of G.armies)if(a.side!==1&&stepsBetween(a.at,KINGS,4)<=3)A.push(['r',`${a.side===2?G.jin.name:'流寇'}逼近京师！`,'cell:'+a.at]);
+  for(const a of G.armies)if(hostile(1,a.side)&&stepsBetween(a.at,KINGS,4)<=(['辽西','辽东'].includes(CELLS[a.at].zone)?2:3))A.push(['r',`${a.side===2?G.jin.name:a.side===3?'流寇':SIDE[a.side].n}逼近京师！`,'cell:'+a.at]);
   for(const z in G.prov){const p=G.prov[z];if(p.grain<15)A.push(['r',`${z}饥荒`,'prov:'+z]);else if(p.mor<35)A.push(['y',`${z}民变将起`,'prov:'+z]);}
   const vac=OFFICES.filter(o=>o.g!=='督抚'&&o.id!=='qintian'&&G.off[o.id]==null).length;if(vac)A.push(['y',`${vac} 个要职空缺`,'court']);
   for(const t in TRACK)if(!G.ref.act[t]&&G.ref.offer[t].length)A.push(['b',`${TRACK[t].n}改革待议`,'ref']);
-  for(const a of G.armies)if(a.side===1&&(a.food<15||!a.line))A.push([a.food<=0||!a.line?'r':'y',`${a.n}${a.food<=0?'粮尽':!a.line?'粮道被断':'粮草将尽'}`,'cell:'+a.at]);
+  for(const a of G.armies)if(a.side===1&&(a.food<15||a.cut))A.push([a.food<=0||a.cut?'r':'y',`${a.n}${a.food<=0?'粮尽':a.cut?'粮道被断':'粮草将尽'}`,'cell:'+a.at]);
   if(G.emp){const e=army(G.emp.army);if(e)A.push(['b',`御驾在${CELLS[e.at].name}`,'cell:'+e.at]);}
   if(G.peace)A.push(['b',`和约尚余 ${Math.ceil((G.peace.until-G.day)/30)} 月`,'zhao']);
   if(G.energy<20)A.push(['y','精力不济','']);
@@ -289,8 +290,9 @@ const EV_WHO={wei:'魏忠贤',yuan:'袁崇焕',mao:'袁崇焕',xiyang:'徐光启
 const NEIGUAN={n:'内侍',kind:'宦',f:'hg',born:1600,traits:[],st:'idle'};
 function eventSpeaker(id,ctx){
   if(id==='plea'){const a=army(ctx.a);const l=a&&chById(a.lead);if(l)return{c:l,role:`统领${a.n}`};}
+  if(ctx&&ctx.a!=null&&EV[id]&&EV[id].who===null){const a=army(ctx.a),l=a&&chById(a.lead);if(l)return{c:l,role:`统领${a.n}`};}
   if(id==='impeach'){const t=G.chars.find(c=>c.off&&c.f===ctx.f&&c.st!=='dead');if(t)return{c:t,role:OFF[t.off].n};}
-  const w=EV_WHO[id];
+  const w=EV[id]&&EV[id].who||EV_WHO[id];
   if(w==='帝')return{c:{emperor:1,n:'朱由检',kind:'帝',f:'wd',born:1611,traits:[],st:''},role:'独对孤灯'};
   if(w&&w[0]!=='@'){const c=ch(w);if(c&&!['dead','unborn','defected'].includes(c.st))return{c,role:stName(c)};}
   const off=w&&w[0]==='@'?w.slice(1):'shoufu';const oc=chById(G.off[off]);if(oc)return{c:oc,role:OFF[off].n};
@@ -303,6 +305,21 @@ function fxChips(d){
     let cls='';if(pos)cls=BADSTAT.test(t)?'r':'g';if(neg)cls=BADSTAT.test(t)?'g':'r';
     return`<span class="${cls}">${t}</span>`;}).join('');
 }
+const ART='assets/art/';
+const ART_POOL={
+  court:['departure-herald-palanquin','forbidden-city-zhu-bang','xianzong-lantern-festival','nandu-prosperity-city'],
+  war:['pingfan-victory-ming-army','departure-herald-cavalry','ming-gunners-battle-1635','battle-of-ningyuan-1626'],
+  sea:['maritime-cartouche-van-der-aa','selden-map-c1620','anti-wokou-scroll-battle'],
+  fall:['fall-of-beijing-1644']};
+const ART_EV={ningyuan:'battle-of-ningyuan-1626',dashun:'fall-of-beijing-1644',capitalSiege:'fall-of-beijing-1644',dalinghe:'ming-gunners-battle-1635',
+  zheng:'maritime-cartouche-van-der-aa',dutch:'selden-map-c1620',haijin:'selden-map-c1620',xiyang:'ming-gunners-battle-1635',chengcheng:'anti-wokou-scroll-battle',
+  keju:'xianzong-lantern-festival',yearEnd:'nandu-prosperity-city',chapter:'forbidden-city-zhu-bang'};
+function evArt(id,E){
+  if(ART_EV[id])return ART+ART_EV[id]+'.jpg';
+  const k=(E.kick||'')+(E.title||'');
+  const pool=/海|澳门|荷兰|红毛|郑|水师|船/.test(k)?ART_POOL.sea:/兵|军|战|急报|捷报|围|虏|寇|敌|哗变|征|陷|破/.test(k)?ART_POOL.war:ART_POOL.court;
+  return ART+pool[hashStr(id)%pool.length]+'.jpg';
+}
 function showNextEvent(){
   if(!G||!G.queue.length||modalOpen()||G.over)return;
   const q=G.queue.shift(),E=EV[q.id];if(!E)return;
@@ -310,10 +327,11 @@ function showNextEvent(){
   const hist=HISTORY.some(h=>h.id===q.id&&!h.rep),sp=eventSpeaker(q.id,q.ctx),c=sp.c;
   openSheet(`<div class="stage"><div class="who"><img class="bust" src="${portraitURL(c)}" alt=""><div class="plate"><b>${c.n}</b><span>${sp.role||''}</span>${c.f&&FACTIONS[c.f]&&!c.emperor?facTag(c.f):''}</div></div>
     <div class="say"><div class="kick">${E.kick||''}${hist?' · 史事':''}</div><h2>${E.title}</h2><p class="lead">${text}</p>${E.fore?`<p class="fore">${E.fore}</p>`:''}</div></div>
-    <div class="ocards">${opts.map((o,i)=>`<button class="ocard" onclick="chooseOpt(${i})">${o.mod?'<i class="tg">改写历史</i>':o.note?'<i class="tg h">'+o.note+'</i>':''}<b>${o.t}</b><div class="fx">${fxChips(o.d)}</div>${o.mod?`<div class="mod">${o.mod}</div>`:''}</button>`).join('')}</div>`,'scene');
-  sfx(q.id.startsWith('capital')?'alarm':'event');
+    <div class="ocards">${opts.map((o,i)=>`<button class="ocard" onclick="chooseOpt(${i})"><i class="kn">${i+1}</i>${o.mod?'<i class="tg">改写历史</i>':o.note?'<i class="tg h">'+o.note+'</i>':''}<b>${o.t}</b><div class="fx">${fxChips(o.d)}</div>${o.mod?`<div class="mod">${o.mod}</div>`:''}</button>`).join('')}</div>`,'scene');
+  $('#sheet').style.setProperty('--art',`url(${evArt(q.id,E)})`);
+  sfx(q.id.startsWith('capital')||q.id==='mutiny'?'alarm':q.id==='chapter'||q.id==='yearEnd'?'gong':'event');
 }
-function chooseOpt(i){const c=G.cur;if(!c)return;const o=c.opts[i];closeSheet();try{o.fx();}catch(e){console.error(e);}
+function chooseOpt(i){const c=G.cur;if(!c)return;const o=c.opts[i];closeSheet();sfx('choose');try{o.fx();}catch(e){console.error(e);}
   G.auth=clamp(G.auth,0,100);G.energy=clamp(G.energy,0,100);G.susp=clamp(G.susp,0,100);G.health=clamp(G.health,0,100);
   for(const z in G.prov){const p=G.prov[z];p.mor=clamp(p.mor,0,100);p.grain=clamp(p.grain,0,100);}
   G.ledger=computeLedger();refresh();}
@@ -325,7 +343,7 @@ const ENDS={
   sick:{t:'崩 殂',s:'宵衣旰食，积劳成疾。你没有死在煤山，而是死在了堆满奏章的御案前。\n大明，还要再撑多久？',lose:1},
 };
 function showEnd(k){
-  let E=ENDS[k];
+  let E=ENDS[k];if(E&&E.lose&&typeof audDefeat==='function')audDefeat();
   if(k==='survive'){
     const kou=G.armies.filter(a=>a.side===3).reduce((s,a)=>s+a.men,0),own=G.cs.filter(s=>s.o===1).length;
     E=G.flags.jinDead&&kou<5?{t:'中 兴',s:'甲申年过去了。辽东已平，流寇已靖。\n史书上，会给你一个新的庙号。'}
@@ -335,8 +353,9 @@ function showEnd(k){
   const done=Object.values(G.ev).filter(v=>v==='occ').length,chg=Object.values(G.ev).filter(v=>v==='chg').length;
   $('#endsheet').innerHTML=`<div class="kick">${dateStr()}</div><h2 style="color:${E.lose?'#a8322a':'#3a2a1a'}">${E.t}</h2><p class="lead" style="white-space:pre-line">${E.s}</p>
     <div class="stats"><div>在位<b>${(G.day/360).toFixed(1)} 年</b></div><div>史书可信度<b>${done+chg?Math.round(done/(done+chg)*100):100}%</b></div>
-    <div>胜 / 败<b>${G.stats.won} / ${G.stats.lost}</b></div><div>大明府镇<b>${G.cs.filter(s=>s.o===1).length} / ${CELLS.length}</b></div></div>
+    <div>胜 / 败<b>${G.stats.won} / ${G.stats.lost}</b></div><div>大明府镇<b>${G.cs.filter(s=>s.o===1).length} / ${CELLS.length}</b></div></div>${typeof featsHTML==='function'?featsHTML(k):''}
     <div class="foot" style="justify-content:center">${k==='survive'?'<button class="btn alt" onclick="continueReign()">继续统治</button>':''}<button class="btn" onclick="localStorage.removeItem(SAVE_KEY);location.reload()">再 来 一 局</button></div>`;
+  $('#end').style.background=`linear-gradient(rgba(18,12,8,.74),rgba(18,12,8,.9)),url(${ART}${E.lose?'fall-of-beijing-1644':'departure-herald-palanquin'}.jpg) center/cover`;
   $('#end').classList.remove('off');
 }
 function continueReign(){$('#end').classList.add('off');G.over=null;G.paused=false;}
@@ -353,6 +372,7 @@ document.addEventListener('mouseover',e=>{
   else if(k.startsWith('fac:')){const f=k.slice(4);h=`<b>${FACTIONS[f].n}</b><br>${FACTIONS[f].d}`;}
   else if(k.startsWith('st:'))h=STANCE_TIP[k.slice(3)];
   else if(k.startsWith('rec:')){const R=RECRUIT[k.slice(4)];h=`<b>${R.n}</b><br>${R.d}<br><span class="m">${Math.round(R.days/30)} 月成军 · 饷 ×${(R.mix.b+R.mix.q*1.8+R.mix.h*1.3).toFixed(1)}</span>`;}
+  else if(k.startsWith('feat:')){const f=FEATS.find(x=>x.id===k.slice(5));h=f?`<b>${f.n}</b><br>${f.d}`:'';}
   else if(WAR_TIP[k])h=WAR_TIP[k];
   else if(TIPS[k]&&G)h=TIPS[k]();
   if(!h)return;t.innerHTML=h;t.dataset.k=k;t.style.display='block';
@@ -365,7 +385,7 @@ function setSpeed(s){if(!G||G.over||!G.started)return;if(s===0){G.paused=!G.paus
 addEventListener('keydown',e=>{
   if(!G||!G.started)return;if(e.target.tagName==='INPUT')return;
   if(e.code==='Space'){e.preventDefault();if(!modalOpen())setSpeed(0);}
-  else if(/^Digit[1-4]$/.test(e.code))setSpeed(+e.code.slice(5));
+  else if(/^Digit[1-4]$/.test(e.code)){const n=+e.code.slice(5);if(modalOpen()&&G.cur&&G.cur.opts[n-1])chooseOpt(n-1);else if(!modalOpen())setSpeed(n);}
   else if(e.key==='Escape'){if(modalOpen()&&!G.cur)closeSheet();else{G.sel=null;refreshSel();}}
   else if(e.key==='m'||e.key==='M'){const ks=['pol','mor','grain','dis','gov','land'];setMode(ks[(ks.indexOf(mapMode)+1)%ks.length]);}
 });
@@ -376,6 +396,7 @@ $('#tabs').innerHTML=TABS.map(([k,n])=>`<button data-k="${k}" onclick="openTab('
 /* ---------- 开局流程 ---------- */
 function playIntro(){
   $('#title').classList.add('off');$('#intro').classList.remove('off');
+  const bg=$('#introbg');bg.style.backgroundImage=`url(${ART}departure-herald-palanquin.jpg)`;setTimeout(()=>bg.classList.add('on'),400);
   const L=$('#lines');L.innerHTML=INTRO.map(t=>`<p>${t}</p>`).join('');
   const ps=[...L.children];let i=0,timer=0;
   const next=()=>{if(i<ps.length){ps[i++].classList.add('on');timer=setTimeout(next,1400);}else $('#introgo').textContent='点击 · 登基';};
@@ -403,7 +424,10 @@ $('#t-how').onclick=()=>{$('#title').classList.add('off');openSheet(`<div class=
   <p>· <b>四夷</b>：天下不止后金。察哈尔林丹汗是后金西边的劲敌，给市赏他就替你牵制八旗，不给就来抢宣大；朝鲜是藩属，后金迟早东征，助饷借兵可保它不倒，朝鲜一亡皮岛也守不住；东南海上郑芝龙、刘香劫掠闽粤，可剿可抚；贵州水西安邦彦造反未平；澳门葡人可买红夷大炮，荷兰人求互市。在「四夷」页看好感、下手段，地图上各家疆土各有颜色。</p>
   <p>· <b>群臣 · 诏令</b>：对任何人下旨——召对、赏赐、廷杖、下狱、抄家、处斩。对天下下诏——罪己、勋戚输饷、查抄晋商、遣税监、与后金密议和款。一言立效，代价随后就到。</p>
   <p>· <b>史册</b>：你记得的历史。提前布防，或让它不再发生。</p>
-  <p>· 京师陷落、或你积劳而崩，即告失败。撑过甲申（1644），便改写了结局。</p></div>
+  <p>· <b>奏疏</b>：除了史事，御案上每隔一两月就会递来新的麻烦——矿税、宗禄、河工、抗粮、天象……没有白拿的好处。每年正月，户部会呈上年终奏报，看看这一年是进是退。</p>
+  <p>· <b>快捷键</b>：空格暂停，1–4 调速；有奏疏时按 1、2、3 直接选择。右上 ♪ 开关声音。</p>
+  <p>· 京师陷落、或你积劳而崩，即告失败。撑过甲申（1644），便改写了结局。结局时结算<b>成就</b>，历代累计。</p>
+  <p class="m" style="font-size:12px;margin-top:10px">素材：画作与人像为公有领域藏品（经 Wikimedia Commons）；音乐 Kevin MacLeod（incompetech.com）、elerya，CC BY 3.0；音效 Gravity Sound（CC BY 4.0）、Vinrax、Fun Gi Development（CC BY 3.0）及 OpenGameArt CC0 作者；字体马善政、思源宋体（OFL）。详见 assets/CREDITS.md。</p></div>
   <div class="foot"><span></span><button class="btn" onclick="closeSheet();$('#title').classList.remove('off')">知 道 了</button></div>`);};
 $('#b-save').onclick=()=>saveGame();
 $('#b-fit').onclick=()=>{fitCamera();};

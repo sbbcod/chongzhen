@@ -7,7 +7,11 @@ const PORT_CACHE=new Map();
 const hashStr=s=>{let h=2166136261;for(const ch of String(s)){h^=ch.codePointAt(0);h=Math.imul(h,16777619);}return h>>>0;};
 function shadeHex(h,a){const n=parseInt(h.slice(1),16);const c=v=>Math.max(0,Math.min(255,v+a));return`rgb(${c(n>>16)},${c(n>>8&255)},${c(n&255)})`;}
 const ROBE={dl:'#2f5a4a',yd:'#3a3236',zd:'#7a4a1e',xq:'#8a2232',hg:'#4a2e5a',wd:'#2a4466'};
+// 存世画像（公有领域，见 assets/CREDITS.md）；其余人物用程序绘制
+const REAL_PORT={'袁崇焕':'yuan-chonghuan','孙承宗':'sun-chengzong','徐光启':'xu-guangqi','洪承畴':'hong-chengchou','史可法':'shi-kefa',
+  '皇太极':'hong-taiji','努尔哈赤':'nurhaci','吴三桂':'wu-sangui','秦良玉':'qin-liangyu','孙传庭':'sun-chuanting'};
 function portraitURL(c){
+  if(c&&!c.emperor&&REAL_PORT[c.n])return`assets/portraits/${REAL_PORT[c.n]}.jpg`;
   const age=c.emperor?(G?G.y-1611:17):(G?G.y-c.born:40);
   const ageBand=age<32?0:age<45?1:age<56?2:age<66?3:4;
   const key=(c.emperor?'帝':c.n)+'|'+ageBand+'|'+(c.st==='dead'?1:0);

@@ -7,7 +7,7 @@ function fightAt(cell,ming,foe){
   G.fights=G.fights||{};let F=G.fights[cell];
   if(!F){const m0=ming.reduce((s,a)=>s+a.men,0),f0=foe.reduce((s,a)=>s+a.men,0);
     F=G.fights[cell]={cell,start:G.day,m0,f0,lossM:0,lossF:0,days:0,stance:'',charge:0,cd:0,side:foe[0].side,mIds:[],fIds:[],mN:[],fN:[]};
-    const big=foe[0].side===2||m0+f0>=6;
+    const big=foe[0].side===2||m0+f0>=10||stepsBetween(cell,KINGS,4)<=2;
     if(big&&!G.fightHide?.[cell]&&typeof document!=='undefined'&&$('#fight')){if(!FV||!G.fights[FV.cell])openFight(cell);if(G.speed>2&&!G.paused){G.speed=2;updateTop();toast(`${CELLS[cell].name}开战 · 时间已放慢`);}}
     if(big&&typeof sfx==='function')sfx('alarm');}
   for(const a of ming)if(!F.mIds.includes(a.id)){F.mIds.push(a.id);F.mN.push(a.n);}
@@ -32,10 +32,10 @@ function fightsEnd(){
 const lossStr=m=>m<.1?'数百':menStr(m);
 function setStance(k){
   const F=FV&&G.fights&&G.fights[FV.cell];if(!F)return;
-  if(k==='charge'){if(F.cd>0){toast(`冲锋还需 ${F.cd} 日整顿`);return;}F.charge=1;F.cd=10;FV.surge=performance.now();logMsg(`${CELLS[F.cell].name}：官军奋勇冲锋`,'ming');}
+  if(k==='charge'){if(F.cd>0){toast(`冲锋还需 ${F.cd} 日整顿`);return;}F.charge=1;F.cd=10;FV.surge=performance.now();sfx('clash');setTimeout(()=>sfx('crowd'),250);logMsg(`${CELLS[F.cell].name}：官军奋勇冲锋`,'ming');}
   else if(k==='retreat'){retreatFrom(F.cell);return;}
-  else{F.stance=F.stance===k?'':k;logMsg(`${CELLS[F.cell].name}：令官军${k==='die'?'死战不退':k==='hold'?'结阵坚守':'照常接战'}`,'ming');}
-  sfx('send');renderFight(true);
+  else{F.stance=F.stance===k?'':k;if(F.stance)sfx(k==='hold'?'volley':'drum');logMsg(`${CELLS[F.cell].name}：令官军${k==='die'?'死战不退':k==='hold'?'结阵坚守':'照常接战'}`,'ming');}
+  if(k!=='charge'&&!F.stance)sfx('send');renderFight(true);
 }
 function retreatFrom(cell){
   const own=CELLS[cell].nbrs.filter(j=>G.cs[j].o===1&&!G.armies.some(b=>b.at===j&&hostile(1,b.side)));
@@ -46,9 +46,10 @@ function retreatFrom(cell){
   logMsg(`官军自${CELLS[cell].name}有序撤退`,'ming');sfx('send');
 }
 function fightBanner(r,soundOnly){
-  if(soundOnly){if(r.win){tone(392,.18,'triangle',.06);tone(523,.3,'triangle',.06,0,.16);tone(659,.5,'triangle',.06,0,.32);}else{tone(220,.5,'sine',.07,-60);tone(165,.7,'sine',.06,-40,.25);}return;}
+  if(typeof sample==='function'&&sample(r.win?'win':'lose')){if(soundOnly)return;}else if(soundOnly){if(r.win){tone(392,.18,'triangle',.06);tone(523,.3,'triangle',.06,0,.16);tone(659,.5,'triangle',.06,0,.32);}else{tone(220,.5,'sine',.07,-60);tone(165,.7,'sine',.06,-40,.25);}return;}
   const b=$('#fightres');b.innerHTML=`<b class="${r.win?'w':'l'}">${r.title}</b><span>${r.sub}</span>`;b.classList.remove('off');b.style.animation='none';void b.offsetWidth;b.style.animation='';
   clearTimeout(fightBanner.t);fightBanner.t=setTimeout(()=>b.classList.add('off'),3200);
+  if(typeof sample==='function'&&SFXF[r.win?'win':'lose'])return;
   if(r.win){tone(392,.18,'triangle',.06);tone(523,.3,'triangle',.06,0,.16);tone(659,.5,'triangle',.06,0,.32);}else{tone(220,.5,'sine',.07,-60);tone(165,.7,'sine',.06,-40,.25);}
 }
 
