@@ -258,6 +258,22 @@ svg.radar text,svg.gline text{font-size:11px;fill:#5a4a2a}svg.gline polyline.now
 .lead.xf{display:flex;gap:8px;align-items:center;margin:6px 0;padding:5px;background:rgba(255,250,235,.5);border-radius:5px}.lead.xf>div{flex:1;font-size:12.5px}
 .xfl{display:grid;grid-template-columns:1fr 1fr;gap:3px}.xfr{display:flex;gap:6px;align-items:baseline;font-size:12.5px;padding:3px 6px;border:1px solid #d8c8a4;border-radius:4px;cursor:pointer;background:rgba(255,250,235,.5)}.xfr span:first-child{color:#6a5a3a;width:42px}
 .ol.stale{opacity:.6;font-style:italic}
+
+/* —— 教学 —— */
+#tut{position:fixed;inset:0;z-index:60;pointer-events:none}#tut.off{display:none}
+#tut.dim{background:rgba(20,14,8,.35)}
+#tut .hole{position:absolute;border:2px solid #f0c060;border-radius:8px;box-shadow:0 0 0 9999px rgba(20,14,8,.45),0 0 18px 4px rgba(240,192,96,.7);transition:all .25s ease;animation:tutp 1.6s ease-in-out infinite}
+@keyframes tutp{50%{border-color:#fff2c8}}
+#tut .card{position:absolute;width:340px;background:#f6ecd6;border:1px solid #8a6a3a;border-top:4px solid #a8322a;border-radius:7px;padding:10px 14px 12px;pointer-events:auto;box-shadow:0 10px 30px rgba(0,0,0,.45);font-size:13.5px;line-height:1.65;color:#2a1e12;transition:left .25s,top .25s}
+#tut .card.big{width:min(520px,92vw)}
+#tut .card .n{font-size:11px;color:#8a7a5a;letter-spacing:2px;display:flex;justify-content:space-between}#tut .card .n a{cursor:pointer;color:#7a1a10;text-decoration:underline;letter-spacing:0}#tut .card h4{margin:2px 0 6px;font-size:17px;color:#7a1a10;letter-spacing:3px}
+#tut .card .b{margin-top:10px;display:flex;gap:8px;justify-content:flex-end}#tut .card .b.m{font-size:12px;color:#8a7a5a}
+#tut .card button{background:#2a221a;color:#ecd9a8;border:1px solid #6b5432;border-radius:5px;padding:6px 14px;font-family:inherit;font-size:13px;cursor:pointer}#tut .card button.primary{background:#7a2418;border-color:#e0b060}
+.lg2{display:grid;grid-template-columns:1fr 1fr;gap:4px 12px;margin:4px 0 8px;font-size:12.5px;line-height:1.4}.lg2 .li{display:flex;align-items:flex-start}.lg2 .li .sw{flex:none;margin-top:2px}.lg2.m{color:#5a4a2a}
+.sw{display:inline-block;width:16px;height:12px;border:1px solid rgba(60,40,20,.6);border-radius:2px;background:var(--c);vertical-align:-2px;margin-right:5px}
+.sw.h{background:repeating-linear-gradient(-45deg,var(--c) 0 3px,rgba(255,255,255,.35) 3px 6px)}
+#legend{position:absolute;left:358px;bottom:146px;z-index:4;width:300px;padding:8px 12px;font-size:12px}#legend.off{display:none}
+@media (max-width:1100px){#legend{left:8px;bottom:124px}}
 </style></head><body class="titling">
 <canvas id="map"></canvas><div class="vig"></div>
 <div id="top">
@@ -281,7 +297,7 @@ svg.radar text,svg.gline text{font-size:11px;fill:#5a4a2a}svg.gline polyline.now
 <div id="outliner"></div>
 <div id="selcard" class="panel off"></div>
 <div id="emperor"></div>
-<div id="modes"></div>
+<div id="modes"></div><div id="legend" class="panel off"></div>
 <div id="log"></div>
 <div id="tip"></div><div id="toast"></div>
 <div id="fight" class="off"><div class="fh"></div><canvas id="fightcv"></canvas><div class="fs"><div class="fl"></div><div class="fo"></div><div class="fr2"></div></div><div class="fx"></div><div class="fb"></div><div class="fb2"></div></div>
@@ -291,7 +307,7 @@ svg.radar text,svg.gline text{font-size:11px;fill:#5a4a2a}svg.gline polyline.now
 <div id="intro" class="off"><div id="introbg"></div><div class="lines" id="lines"></div><div class="go" id="introgo">点击继续</div></div>
 <div id="title">
   <div class="hwrap"><h1>崇 祯</h1><div class="stamp">天命未绝</div></div><div class="sub">一六二七 — 一六四四</div>
-  <div class="btns"><button class="primary" id="t-new">登 基</button><button id="t-load" class="off">续 朝</button><button id="t-how">玩 法</button></div>
+  <div class="btns"><button class="primary" id="t-new">登 基</button><button id="t-tut">教 学</button><button id="t-load" class="off">续 朝</button><button id="t-how">玩 法</button></div>
   <div class="btns diffs off" id="t-diff"></div>
   <div class="featline" id="t-feats"></div>
   <div class="note">一个现代人，醒来成了崇祯皇帝 · 用人、理财、改革、征战——十七年后，大明将亡</div>
@@ -299,24 +315,25 @@ svg.radar text,svg.gline text{font-size:11px;fill:#5a4a2a}svg.gline polyline.now
 <svg width="0" height="0" style="position:absolute"><defs>
 <symbol id="off" viewBox="0 0 60 46"><rect width="60" height="46" fill="#f1e5c8"/><ellipse cx="30" cy="50" rx="25" ry="17" style="fill:var(--robe)"/><path d="M22,36 L30,46 L38,36" fill="#f4ead2" opacity=".6"/><rect x="26" y="31" width="8" height="6" fill="#d9b58c"/><ellipse cx="30" cy="25" rx="9.5" ry="11" fill="#ecd0aa"/><path d="M25.5,24 h3.5 M31,24 h3.5" stroke="#3a2a1a" stroke-width="1.2"/><path d="M27,31 q3,2 6,0" stroke="#8a5a3a" fill="none"/><path d="M24,33 q6,10 12,0" style="fill:var(--beard)"/><rect x="20" y="9" width="20" height="9" rx="2" style="fill:var(--hat)"/><rect x="22.5" y="3" width="15" height="9" rx="4" style="fill:var(--hat)"/><ellipse cx="10" cy="13" rx="10" ry="2.6" style="fill:var(--wing)"/><ellipse cx="50" cy="13" rx="10" ry="2.6" style="fill:var(--wing)"/></symbol>
 </defs></svg>
-<script src="mapdata.js?v=9"></script>
-<script src="js/data.js?v=9"></script>
-<script src="js/sim.js?v=9"></script>
-<script src="js/events.js?v=9"></script>
-<script src="js/art.js?v=9"></script>
-<script src="js/goals.js?v=9"></script>
-<script src="js/war.js?v=9"></script>
-<script src="js/powers.js?v=9"></script>
-<script src="js/memorials.js?v=9"></script>
-<script src="js/feats.js?v=9"></script>
-<script src="js/audio.js?v=9"></script>
-<script src="js/battle.js?v=9"></script>
-<script src="js/edicts.js?v=9"></script>
-<script src="js/fate.js?v=9"></script>
-<script src="js/tianji.js?v=9"></script>
-<script src="js/local.js?v=9"></script>
-<script src="js/intel.js?v=9"></script>
-<script src="js/turn.js?v=9"></script>
-<script src="js/map.js?v=9"></script>
-<script src="js/ui.js?v=9"></script>
+<script src="mapdata.js?v=10"></script>
+<script src="js/data.js?v=10"></script>
+<script src="js/sim.js?v=10"></script>
+<script src="js/events.js?v=10"></script>
+<script src="js/art.js?v=10"></script>
+<script src="js/goals.js?v=10"></script>
+<script src="js/war.js?v=10"></script>
+<script src="js/powers.js?v=10"></script>
+<script src="js/memorials.js?v=10"></script>
+<script src="js/feats.js?v=10"></script>
+<script src="js/audio.js?v=10"></script>
+<script src="js/battle.js?v=10"></script>
+<script src="js/edicts.js?v=10"></script>
+<script src="js/fate.js?v=10"></script>
+<script src="js/tianji.js?v=10"></script>
+<script src="js/local.js?v=10"></script>
+<script src="js/intel.js?v=10"></script>
+<script src="js/turn.js?v=10"></script>
+<script src="js/tutorial.js?v=10"></script>
+<script src="js/map.js?v=10"></script>
+<script src="js/ui.js?v=10"></script>
 </body></html>

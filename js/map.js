@@ -125,7 +125,9 @@ function draw(now){
   ctx.drawImage(hi,0,0,hi.width,hi.height,...s2w(0,0),innerWidth/cam.s,innerHeight/cam.s);
   for(const f of SIDES){if(!f)continue;const T=terr[f];if(!T.n)continue;
     ctx.save();ctx.clip(T.fill);ctx.strokeStyle=SIDE[f].band;ctx.globalAlpha=.32;ctx.lineWidth=px(10);ctx.stroke(T.border);ctx.restore();
-    ctx.strokeStyle=SIDE[f].band;ctx.lineWidth=px(1.7);ctx.stroke(T.border);}
+    ctx.strokeStyle=SIDE[f].band;ctx.lineWidth=px(1.7);ctx.stroke(T.border);
+    if(f===5){const fall=G.dip&&G.dip.kor.fallen;ctx.setLineDash([px(6),px(4)]);ctx.strokeStyle=fall?SIDE[2].band:SIDE[1].band;ctx.globalAlpha=.85;ctx.lineWidth=px(1.6);
+      ctx.stroke(T.border);ctx.setLineDash([]);ctx.globalAlpha=1;}}
   // 选中省份
   if(G.sel&&G.sel.k==='prov'){
     ctx.globalAlpha=.14+.06*Math.sin(now/200);ctx.fillStyle='#fff6d8';for(const i of ZCELLS[G.sel.z]||[])ctx.fill(CELLS[i].path);ctx.globalAlpha=1;
@@ -143,6 +145,9 @@ function drawLabels(now){
   const zoom=cam.s/cam.fit;
   if(zoom<2.4){ctx.font=`${px(zoom<1.4?18:21)}px ${FONT}`;ctx.fillStyle='rgba(90,63,34,.5)';
     for(const z in M.bg.zlab){if(z==='漠南')continue;const[x,y]=M.bg.zlab[z];ctx.fillText(z.split('').join(' '),x,y);}}
+  const kl=M.bg.olab['朝 鲜'];if(kl&&G.dip&&terr[5]&&terr[5].n&&zoom<3){const fall=G.dip.kor.fallen;
+    ctx.font=`${px(zoom<1.4?18:20)}px ${FONT}`;ctx.fillStyle='rgba(42,90,52,.7)';ctx.fillText('朝 鲜',kl[0],kl[1]);
+    ctx.font=`${px(12)}px ${FONT}`;ctx.fillStyle=fall?SIDE[2].ink:SIDE[1].seal;ctx.fillText(fall?`已附${G.jin.name}`:'大明藩属',kl[0],kl[1]+px(18));}
   const showName=zoom>=1.6;
   for(const c of CELLS){const s=G.cs[c.id],x=c.cx,y=c.cy;
     if(c.type==='capital'){star(x,y,px(7));ctx.fillStyle=s.o===2?'#26343e':'#c0392b';ctx.fill();ctx.strokeStyle='#3a1a10';ctx.lineWidth=px(.9);ctx.stroke();}
@@ -301,7 +306,7 @@ function showTip(x,y){
   const a=armyAt(x,y);let h;
   if(a)h=armyTip(a);
   else{const c=CELLS[G.hover],s=G.cs[c.id],p=G.prov[c.zone]?provShown(c.zone):null;
-    h=`<b>${c.name}</b>　<span class="m">${c.zone}${c.type==='capital'?' · 首府':c.type==='outpost'?' · 边镇':c.wall?' · 边墙':''}</span><br>${s.o===1?'':SIDE[s.o].n==='后金'?G.jin.name:SIDE[s.o].n}`;
+    h=`<b>${c.name}</b>　<span class="m">${c.zone}${c.type==='capital'?' · 首府':c.type==='outpost'?' · 边镇':c.wall?' · 边墙':''}</span><br>${s.o===1?'':s.o===5?(G.dip&&G.dip.kor.fallen?`朝鲜 · 已附${G.jin.name}`:'朝鲜 · 大明藩属'):SIDE[s.o].n==='后金'?G.jin.name:SIDE[s.o].n}`;
     h+=`城防 ${s.fort}　守备 ${menStr(s.gar)}　<span class="m">${RUGN[RUG[c.id]]}</span>`;
     if(s.sack>0)h+=`<br><span class="r">兵燹之后，${s.sack} 月难复</span>`;
     if(p)h+=`<br>${c.zone}：民心 ${p.mor.toFixed(0)} · 存粮 ${p.grain.toFixed(0)} · 吏治 ${p.gov.toFixed(0)}`;

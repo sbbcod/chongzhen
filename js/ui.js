@@ -420,8 +420,12 @@ addEventListener('keydown',e=>{
   else if(e.key==='Escape'){if(modalOpen()&&!G.cur)closeSheet();else{G.sel=null;refreshSel();}}
   else if(e.key==='m'||e.key==='M'){const ks=['pol','mor','grain','dis','gov','land'];setMode(ks[(ks.indexOf(mapMode)+1)%ks.length]);}
 });
-function setMode(k){mapMode=k;document.querySelectorAll('#modes button').forEach(b=>b.classList.toggle('on',b.dataset.m===k));}
-$('#modes').innerHTML=[['pol','疆域'],['mor','民心'],['grain','存粮'],['dis','灾荒'],['gov','吏治'],['land','兼并']].map(([k,n])=>`<button data-m="${k}" class="${k==='pol'?'on':''}" onclick="setMode('${k}')">${n}</button>`).join('');
+function setMode(k){mapMode=k;document.querySelectorAll('#modes button').forEach(b=>b.classList.toggle('on',b.dataset.m===k));const L=$('#legend');if(L&&!L.classList.contains('off')){L.classList.add('off');toggleLegend();}}
+$('#modes').innerHTML=[['pol','疆域'],['mor','民心'],['grain','存粮'],['dis','灾荒'],['gov','吏治'],['land','兼并']].map(([k,n])=>`<button data-m="${k}" class="${k==='pol'?'on':''}" onclick="setMode('${k}')">${n}</button>`).join('')+`<button onclick="toggleLegend()">图例</button>`;
+function toggleLegend(){const L=$('#legend');if(!L.classList.contains('off')){L.classList.add('off');return;}
+  L.innerHTML=mapMode==='pol'?`<b>图例 · 疆域</b><div class="lg2">${sw(SIDE[1].fill,'大明')}${sw('#a3a8a2','后金',1)}${sw(SIDE[3].fill,'流寇')}${sw(SIDE[4].fill,'察哈尔')}${sw(SIDE[0].fill,'蒙古诸部')}${sw(SIDE[5].fill,'朝鲜（大明藩属）')}${sw(SIDE[7].fill,'土司')}${sw('rgba(140,40,20,.45)','遭兵燹',1)}</div><div class="lg2 m">${sw('#c0392b','红星：京城')}${sw('#7a1a10','方块：边镇关隘')}${sw('#6b2e1c','粗线：长城')}${sw('#6e502e','虚线：省界')}</div><span class="m">军旗：红为官军，其余为敌；敌军数字是探报约数，发淡为旧消息。</span>`
+    :`<b>图例 · ${{mor:'民心',grain:'存粮',dis:'灾荒',gov:'吏治',land:'兼并'}[mapMode]}</b><div class="lg2">${sw('rgb(196,92,70)','红：糟糕')}${sw('rgb(226,214,150)','淡黄：良好')}</div><span class="m">只给大明本土着色。换模式后再点一次「图例」更新。</span>`;
+  L.classList.remove('off');}
 $('#tabs').innerHTML=TABS.map(([k,n])=>`<button data-k="${k}" onclick="openTab('${k}')">${n}</button>`).join('');
 
 /* ---------- 开局流程 ---------- */
@@ -447,8 +451,10 @@ $('#t-new').onclick=()=>{tone(1,.001);
     if(!b.dataset.d){D.classList.add('off');$('#title .btns').classList.remove('off');return;}
     D.classList.add('off');$('#title .btns').classList.remove('off');newGame(b.dataset.d);playIntro();};
 };
+$('#t-tut').onclick=()=>{tone(1,.001);startTutorial();};
 $('#t-load').onclick=()=>{if(loadGame()){$('#title').classList.add('off');startPlay(false);toast('读档完成 · 按空格继续');}};
 $('#t-how').onclick=()=>{$('#title').classList.add('off');openSheet(`<div class="kick">玩法</div><h2>如何当皇帝</h2><div class="lead">
+  <p>· 第一次玩，先点标题页的<b>教学</b>，一季之内带你走一遍。地图颜色看左下「<b>图例</b>」。</p>
   <p>· <b>回合</b>：一季一回合。季初看<b>邸报</b>——上季国势涨落、你的诏令办成了几分、送到的军报、在途之事、御案上待批的奏疏。然后花<b>行动点</b>理政（任免、调兵、定方略、下诏、改革、批奏疏都要点数，用不完不留）。点<b>结束本季</b>（或空格），地图推演九十日，期间你插不上手。</p>
   <p>· <b>御案</b>：大事（史事、兵变、京师被围）必须裁决才能结束本季；寻常奏疏可批、可交部议拖一季、可留中不发。每个方案都由某位大臣提出——用了谁的主意，谁和他的派系就高兴，没被采纳的就失落。</p>
   <p>· <b>兵事</b>：你只定主将与<b>方略</b>（坚壁固守、稳扎稳打、激进进攻、穷追猛打），仗由主将临阵决断。刚愎者会违令浪战，主抚老迈者会逗留不进，知兵者见势不妙会自己撤。只有<b>御驾亲征</b>时，你才能在阵前亲自指挥。</p>

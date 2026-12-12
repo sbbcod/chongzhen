@@ -6,7 +6,7 @@
    诸势力之间有战有和：后金会西征察哈尔、东征朝鲜；你可以市赏、赏赐、借兵、招抚。
    ========================================================= */
 const CHA_CELLS=['察哈尔','归化城','乌珠穆沁','鄂尔多斯'];
-const KOR_CELLS=['义州','咸兴','平壤','汉城','全州','釜山'];
+const KOR_CELLS=['义州','咸兴','平壤','汉城','全州','釜山','开城','公州','原州','会宁'].filter(n=>n in CID);
 const TUSI_CELLS=['安顺'];
 const SEA_HARD=new Set(['福州','广州','杭州','苏州','宁波']); // 府城坚固，海寇只敢劫掠沿海州县
 const COAST=new Set(['福州','泉州','漳州','潮州','惠州','广州','肇庆','高州','雷州','琼州','宁波','绍兴','温州','杭州','松江','苏州','登州','莱州']);
@@ -27,7 +27,7 @@ function homeCell(side){
 function powersInit(){
   G.rel=G.rel||{...REL0};
   G.dip={cha:{att:50,sub:false,alive:true,raidCd:0,cells:CHA_CELLS.map(cid)},
-    kor:{att:75,fallen:false,saved:false,lend:-999,cells:KOR_CELLS.map(cid)},
+    kor:{att:72,fallen:false,saved:false,lend:-999,cells:KOR_CELLS.map(cid),bro:1},
     sea:{zheng:'pirate',next:G.day+260,liu:0},
     tusi:{alive:true,cells:TUSI_CELLS.map(cid)},
     macau:{bought:-999},dutch:{trade:false},cannons:0};
@@ -46,6 +46,7 @@ function powersMigrate(){
   if(G.cs.length<CELLS.length){for(let i=G.cs.length;i<CELLS.length;i++){const c=CELLS[i];const gar=c.name==='汉城'?1.2:c.type==='outpost'?.8:.6;
     G.cs.push({o:c.owner0,fort:c.type==='outpost'?5:c.type==='capital'?4:1,gar,gar0:gar,sack:0,siege:null,rt:0});}}
   if(!G.rel)G.rel={...REL0};
+  if(G.dip){const K=G.dip.kor,o=G.cs[cid('汉城')].o;for(const n of KOR_CELLS){const i=cid(n);if(!K.cells.includes(i)){K.cells.push(i);G.cs[i].o=o;}}}
   if(!G.dip){const keep=G.armies.slice();powersInit();
     // 旧档：东江兵移驻皮岛
     const dj=G.armies.find(a=>a.side===1&&a.n==='东江兵');if(dj&&CELLS[dj.at].name==='登州')dj.at=cid('皮岛');}
@@ -215,6 +216,15 @@ function powersLedger(L){
   if(D.dutch.trade)L.in['红毛互市']=2;
 }
 
+/* ---------- 朝鲜朝贡：大明是宗主，朝鲜岁遣使臣，奉大明正朔 ---------- */
+function korTribute(){
+  const K=G.dip&&G.dip.kor;if(!K)return;
+  if(K.fallen){if(!K.toQing){K.toQing=1;logMsg(`朝鲜贡使改赴${G.jin.name}，不复来京`,'bad');}return;}
+  if(!isAlly(1,5)||G.cs[cid('汉城')].o!==5)return;
+  G.auth=Math.min(100,G.auth+1);G.privy+=4;K.att=Math.min(100,K.att+1);
+  logMsg('朝鲜贡使至京，进人参、貂皮、马匹，奉表称臣','good');
+}
+
 /* ---------- 旨意 ---------- */
 function doChaSub(on){const C=G.dip.cha;if(!C.alive)return;if(!spend(2))return;C.sub=on;
   if(on){C.att=Math.min(100,C.att+10);if(relOf(1,4)!=='war')setRel(1,4,C.att>=55?'ally':'peace');logMsg('许察哈尔市赏，岁给银两','ming');}
@@ -327,7 +337,7 @@ function renderSiyi(){
     C.alive?`${C.sub?`<button class="sm" onclick="doChaSub(false)">停发市赏</button>`:`<button class="sm gold" onclick="doChaSub(true)">许以市赏（月 2 万两）</button>`}<button class="sm" onclick="doChaGift()">遣使厚赏（20 万两）</button>`:'');
   h+=powCard('kor',5,'朝鲜 · 李倧',`<div class="kv"><span>好感</span>${bar(K.att,100,tone2(K.att))}<b>${K.att.toFixed(0)}</b></div>
     <div class="m">兵 ${menStr(sideMen(5))} · 城 ${sideCells(5).length} 座${K.fallen?` · <span class="r">崇祯${K.fellY-1627}年臣服${G.jin.name}</span>`:''}${hostile(2,5)?' · <span class="r">正遭清军攻打</span>':''}</div>
-    <p>${K.fallen?'朝鲜已改奉他国正朔，皮岛孤悬。':'二百年藩属。盟好时，官军在朝鲜境内可以就食，皮岛东江镇也靠它接济。好感够了还能借兵。'}</p>`,
+    <p>${K.fallen?`朝鲜已改奉${G.jin.name}正朔，贡使不再来京，皮岛孤悬。`:`大明的藩属国，奉大明正朔、受大明册封，岁遣贡使（每年正月：皇威 +1、内帑 +4 万）。万历年间壬辰之役，大明出兵救朝鲜于倭乱，朝鲜君臣感念「再造之恩」。${K.bro?`<br>天启七年春${G.jin.name}兵入朝鲜（丁卯之役），李倧被迫与${G.jin.name}约为「兄弟之国」，但仍奉大明为君父。`:''}<br>盟好时，官军在朝鲜境内可以就食，皮岛东江镇也靠它接济；好感够了还能借兵。`}</p>`,
     !K.fallen?`<button class="sm" onclick="doKorGift()">赏赐（10 万两）</button><button class="sm" ${!isAlly(1,5)||K.att<50?'disabled':''} onclick="doKorLend()">借兵 1.5 万（好感 −20）</button>`:'');
   h+=powCard('sea',6,'东南海上 · 郑芝龙',S.zheng==='pirate'?`<p>闽海巨寇，船数百艘。不时登岸劫掠福建、广东、浙江。也想做官。</p>`:`<p class="g">已受抚为海防游击，郑家水师镇守福建，每月上缴海上饷税。</p>${G.y>=1630&&S.liu<4?'<p class="m">另有海寇刘香，时时犯边。</p>':''}`,
     S.zheng==='pirate'?`<button class="sm gold" onclick="doZhengZhaofu()">招抚（20 万两）</button>`:'');

@@ -727,6 +727,7 @@ function emperorMonth(){
   if(G.health<=0)gameOver('sick');
 }
 function yearTick(){
+  if(typeof korTribute==='function')korTribute();
   if(typeof localYear==='function')localYear();
   for(const c of G.chars)if(c.st==='unborn'&&c.avail<=G.y){c.st='idle';if(c.kind==='将'||c.zheng>=6||c.cai>=7)logMsg(`${c.n}可堪任用`,'dim');}
 }
@@ -856,7 +857,7 @@ function gameOver(k,side){if(G.over)return;G.over=k;G.overSide=side;G.paused=tru
 
 /* ---------- 存档 ---------- */
 const SAVE_KEY='chongzhen-save-v1';
-function saveGame(silent){try{const s=JSON.stringify(G,(k,v)=>k==='sel'||k==='hover'||k==='battleFx'?undefined:v);localStorage.setItem(SAVE_KEY,s);if(!silent)toast('已存档');return true;}catch(e){toast('存档失败');return false;}}
+function saveGame(silent){if(G&&G.tut){if(!silent)toast('教学中不存档');return false;}try{const s=JSON.stringify(G,(k,v)=>k==='sel'||k==='hover'||k==='battleFx'?undefined:v);localStorage.setItem(SAVE_KEY,s);if(!silent)toast('已存档');return true;}catch(e){toast('存档失败');return false;}}
 function hasSave(){return!!localStorage.getItem(SAVE_KEY);}
 function loadGame(){const s=localStorage.getItem(SAVE_KEY);if(!s)return false;G=JSON.parse(s);G.paused=true;migrate();return true;}
 function migrate(){
