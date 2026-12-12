@@ -31,10 +31,13 @@ function endTurn(){
 }
 function playStep(){const emp=G.emp&&G.fights&&G.fights[army(G.emp.army)?.at];return emp?.3:.055;}
 // 推演中的事件：独一选项的直接生效、记入邸报；要你拿主意的，压到下季的御案上
+const URGENT=new Set(['capitalAlarm','capitalSiege']);
 function routeQueue(){
   const T=G.turn;
   while(G.queue.length){const q=G.queue.shift(),E=EV[q.id];if(!E)continue;
     let text='',opts=[];try{text=E.text(q.ctx);opts=E.opts(q.ctx);}catch(e){continue;}
+    // 京师告急、被围：立刻打断推演，当场处置，不能拖到下一季
+    if(URGENT.has(q.id)&&T.phase==='play'){(G.urgentQ=G.urgentQ||[]).push(q);continue;}
     if(INFO_ONLY.has(q.id)){T.evs.push({id:q.id,title:E.title,kick:E.kick||'',text,d:''});continue;}
     if(T.next.some(d=>d.q.id===q.id&&JSON.stringify(d.q.ctx)===JSON.stringify(q.ctx)))continue;
     if(opts.length<=1){try{opts[0]&&opts[0].fx();}catch(e){console.error(e);}

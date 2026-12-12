@@ -385,6 +385,7 @@ function showEnd(k){
       :{t:'残 局',s:'甲申年过去了。京师尚在，然山河破碎，虏寇未平。\n但至少，煤山的那棵树还空着。'};
     if(G.flags.south)E={t:'偏 安',s:G.cs[CID['京师']].o===1?'甲申年过去了。你坐在南京的宫殿里，北京仍在太子手中。\n两京犹在，大明还有半壁江山——和一个能回去的地方。':'甲申年过去了。北京已经不在了，你在南京。\n像南宋一样，大明守住了长江。史书会怎么写这一笔，要看你接下来做什么。'};
   }
+  if(k==='fall'&&G.overBy)E={...E,s:E.s.replace('京师陷落。',`${G.overBy}攻破京师。`)};
   if(k==='fall'&&G.flags.south)E={t:'南 都 倾 覆',s:'南京陷落。你没有死在煤山，而是死在了离煤山两千里的地方。\n南迁换来的几年，终究没有换来大明。',lose:1};
   const done=Object.values(G.ev).filter(v=>v==='occ').length,chg=Object.values(G.ev).filter(v=>v==='chg').length;
   $('#endsheet').innerHTML=`<div class="kick">${dateStr()}</div><h2 style="color:${E.lose?'#a8322a':'#3a2a1a'}">${E.t}</h2><p class="lead" style="white-space:pre-line">${E.s}</p>
@@ -503,7 +504,9 @@ function frame(now){
   const raw=Math.min(1,(now-last)/1000),dt=Math.min(.1,raw);last=now;
   if(G&&G.started&&!G.over){
     const T=G.turn;
-    if(T&&T.phase==='play'){
+    if(T&&T.phase==='play'&&(modalOpen()||(G.urgentQ&&G.urgentQ.length))){acc=0;
+      if(!modalOpen()&&G.urgentQ.length){G.queue.unshift(G.urgentQ.shift());showNextEvent();toast('急报打断推演');}}
+    else if(T&&T.phase==='play'){
       acc+=raw;const step=playStep();let n=0;
       while(acc>=step&&n<40&&!G.over&&T.left>0){acc-=step;safeDay();T.left--;routeQueue();n++;}
       G.dayFrac=clamp(acc/step,0,1);

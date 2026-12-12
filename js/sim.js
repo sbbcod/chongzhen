@@ -448,7 +448,8 @@ function capture(id,side){
     else if(prev===1||prev===3)logMsg(`官军收复${c.name}`,'good');else logMsg(`官军攻取${c.name===SIDE[prev].n?'':SIDE[prev].n}${c.name}`,'ming');
     powersOnCapture(id,1,prev);
     if(id===CID['盛京']||id===CID['赫图阿拉'])jinSeatLost(c.name);return;}
-  if(id===KINGS){s.o=side;return gameOver('fall',side);}
+  if(id===KINGS){s.o=side;const b=G.armies.filter(a=>a.at===id&&a.side===side).sort((x,y)=>y.men-x.men)[0];
+    G.overBy=(side===2?G.jin.name:SIDE[side].n)+(b?(leaderName(b)&&leaderName(b)!==SIDE[side].n?leaderName(b):'')+`部 ${menStr(b.men)}`:'');return gameOver('fall',side);}
   if(c.name==='京师'){G.auth=Math.max(0,G.auth-10);logMsg(`京师陷于${SIDE[side].n}，北方已非我有`,'bad');toast('京师陷落');if(typeof northLost==='function')northLost(side);}
   if(c.zone==='北直隶'&&prev===1)G.stats.bzLost=(G.stats.bzLost||0)+1;
   if(side!==2&&side!==3){s.o=side;s.rt=0;s.sack=Math.max(s.sack,4);if(prev===1){G.auth=Math.max(0,G.auth-1);if(p)p.mor-=2;}
