@@ -90,15 +90,15 @@ function supplyTick(){
 const yunCost=a=>a.men*1.2*(1+(a.line?a.line.d:0)*.4);
 function doYunliang(id){const a=army(id);if(!a)return;
   if(!a.line){toast('粮道已断，粮车过不去');return;}
-  if(a.food>=FOOD_CAP-2){toast('随军粮已满');return;}
+  if(a.food>=(a.foodCap||FOOD_CAP)-2){toast('随军粮已满');return;}
   const c=yunCost(a);if(G.tre<c){toast('太仓银不足');return;}if(!spend(1,'mil'))return;
-  G.tre-=c;a.food=Math.min(FOOD_CAP,a.food+30);logMsg(`拨银 ${fmtW(c)} 万两，急运粮草赴${a.n}`,'ming');sfx('send');refresh();}
+  G.tre-=c;a.food=Math.min(a.foodCap||FOOD_CAP,a.food+30);logMsg(`拨银 ${fmtW(c)} 万两，急运粮草赴${a.n}`,'ming');sfx('send');refresh();}
 function doZhengliang(id){const a=army(id);if(!a)return;
   if(a.zlDay!=null&&G.day-a.zlDay<30){toast(`此地已征过，${30-(G.day-a.zlDay)} 日后再征`);return;}
   if(!spend(1,'mil'))return;a.zlDay=G.day;const s=G.cs[a.at],z=CELLS[a.at].zone,p=G.prov[z];
-  if(s.o===1&&p){a.food=Math.min(FOOD_CAP,a.food+20);p.mor=Math.max(0,p.mor-6);p.grain=Math.max(0,p.grain-6);logMsg(`${a.n}就地征粮，${z}百姓怨声载道`,'bad');}
-  else if(s.o===0){a.food=Math.min(FOOD_CAP,a.food+6);logMsg(`${a.n}于塞外搜掠，所得无几`,'ming');}
-  else{a.food=Math.min(FOOD_CAP,a.food+20);s.sack=Math.max(s.sack||0,4);logMsg(`${a.n}因粮于敌，掠${CELLS[a.at].name}`,'ming');}
+  if(s.o===1&&p){a.food=Math.min(Math.max(a.food,a.foodCap||FOOD_CAP),a.food+20);p.mor=Math.max(0,p.mor-6);p.grain=Math.max(0,p.grain-6);logMsg(`${a.n}就地征粮，${z}百姓怨声载道`,'bad');}
+  else if(s.o===0){a.food=Math.min(Math.max(a.food,a.foodCap||FOOD_CAP),a.food+6);logMsg(`${a.n}于塞外搜掠，所得无几`,'ming');}
+  else{a.food=Math.min(Math.max(a.food,a.foodCap||FOOD_CAP),a.food+20);s.sack=Math.max(s.sack||0,4);logMsg(`${a.n}因粮于敌，掠${CELLS[a.at].name}`,'ming');}
   sfx('send');refresh();}
 
 /* ---------- 军饷 ---------- */
@@ -191,7 +191,7 @@ function armyLogi(a){
     <div class="m">此地（${RUGN[RUG[cell]]}${isRain(cell)?'·梅雨':''}）战力 ×${fm.toFixed(2)}${notes.length?' · '+notes.join('、'):''}</div>`;
   h+=`<div class="kv"><span>军粮</span>${bar(a.food??0,a.foodCap||FOOD_CAP,a.food<10?'r':a.food<25?'y':'g')}<b>${Math.floor(a.food??0)} 日</b></div>
     <div class="m">${lineText(a)}${a.line&&a.line.d>0?` · 月脚价约 ${fmtW(a.men*.008*a.line.d*30)} 万两`:''}</div>
-    <div class="btns"><button class="sm" ${!a.line||a.food>=FOOD_CAP-2?'disabled':''} onclick="doYunliang(${a.id})">急运粮 30 日（${fmtW(yunCost(a))} 万两）</button><button class="sm alt" onclick="doZhengliang(${a.id})" data-tip="zl">就地征粮</button></div>`;
+    <div class="btns"><button class="sm" ${!a.line||a.food>=(a.foodCap||FOOD_CAP)-2?'disabled':''} onclick="doYunliang(${a.id})">急运粮 30 日（${fmtW(yunCost(a))} 万两）</button><button class="sm alt" onclick="doZhengliang(${a.id})" data-tip="zl">就地征粮</button></div>`;
   h+=`<div class="btns"><span class="m">军饷 月 ${fmtW(armyPay(a))} 万两${isGuest(a)?`（<span class="y" data-tip="guest">客兵行粮 ×1.25</span>）`:''}：</span>${PAYLV.map((p,i)=>`<button class="sm ${i===lv?'on':''}" onclick="setPayLv(${a.id},${i})" data-tip="pay${i}">${p.n}</button>`).join('')}</div>`;
   if(a.owe>0)h+=`<div class="owe"><span class="r">欠饷 ${a.arrears} 月 · 共 ${fmtW(a.owe)} 万两</span>${a.arrears>=3?' <span class="r">— 随时哗变！</span>':a.arrears>=2?' <span class="y">— 士卒逃亡</span>':''}
     <div class="btns"><button class="sm" onclick="doBuxiang(${a.id},'tre')">太仓补发</button><button class="sm gold" onclick="doBuxiang(${a.id},'privy')">内帑补发</button></div></div>`;

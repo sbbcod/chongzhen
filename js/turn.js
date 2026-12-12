@@ -165,7 +165,11 @@ function openDibao(){
   openSheet(h,'dibao');
 }
 function openDocket(i){const d=G.turn.docket[i];if(!d||d.done)return;closeSheet();
-  const E=EV[d.q.id];let opts=[];try{E.text(d.q.ctx);opts=E.opts(d.q.ctx);}catch(e){opts=[];}
+  const E=EV[d.q.id];
+  // 压了一季的奏疏，所奏之事可能已不成立（人已死、地已失）：不再呈上
+  let stale=false;try{stale=!!(E&&E.cond&&!E.cond(d.q.ctx));}catch(e){stale=true;}
+  if(!E||stale){d.done=1;toast(`「${d.title}」事已过去`);openDibao();return;}
+  let opts=[];try{E.text(d.q.ctx);opts=E.opts(d.q.ctx);}catch(e){opts=[];}
   if(opts.length<=1){try{opts[0]&&opts[0].fx();}catch(e){}d.done=1;toast(`「${d.title}」事已过去`);openDibao();return;}
   showEvent(d.q,i);}
 function lapse(d,auto){d.done=1;G.auth-=.5;facShift('dl',-1);logMsg(`「${d.title}」留中不发`,'dim');}

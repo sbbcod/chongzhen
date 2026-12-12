@@ -117,7 +117,7 @@ const EV={
     fore:'史载：孔有德陷登州，后携红夷大炮浮海降金。后金从此有了火炮。',
     opts:()=>[
       {t:'发兵围剿',note:'史载如此',d:'孔有德于登州起事（3 万，精锐）· 若一年内未平，携炮降金',
-        fx(){const k=ch('孔有德');const a=spawnRebel(CID['登州'],3,'孔有德');a.q=60;k.st='defected';G.flags.kong=a.id;G.flags.kongDue=G.day+360;}},
+        fx(){const k=ch('孔有德');const a=spawnRebel(CID['登州'],3,'孔有德');a.q=60;defectChar(k);G.flags.kong=a.id;G.flags.kongDue=G.day+360;}},
       {t:'遣使招抚 · 补发欠饷',d:'太仓 −35 · 孔有德忠诚 +25',mod:'改变历史',
         fx(){G.tre-=35;const k=ch('孔有德');k.loy+=25;}},
     ]},
@@ -299,7 +299,7 @@ const EV={
     opts:c=>{const a=army(c.a),l=a&&chById(a.lead);if(!a||!l)return[{t:'知道了',d:'',fx(){}}];return[
       {t:'严旨切责',d:'皇威 −2 · 六成可能奉诏进兵 · 不从则其忠诚 −5',fx(){G.auth-=2;if(rnd()<.6){issueOrder(a,c.cell,c.mis);logMsg(`${l.n}惶恐奉诏`,'ming');}else{l.loy-=5;logMsg(`${l.n}依旧逗留不进`,'bad');toast(`${l.n} 抗命`);}}},
       {t:`夺${l.n}兵权`,d:'调其回京 · 全军士气 −20 · 实务派好感 −5 · 若其忠诚极低，可能挟兵投敌',
-        fx(){if(l.defect&&l.loy<25&&rnd()<.35){l.st='defected';G.jin.pool+=a.men*.5;logMsg(`${l.n}闻夺兵权，挟部众投${G.jin.name}`,'bad');toast(`${l.n} 叛降`);removeArmy(a);return;}
+        fx(){if(l.defect&&l.loy<25&&rnd()<.35){defectChar(l);G.jin.pool+=a.men*.5;logMsg(`${l.n}闻夺兵权，挟部众投${G.jin.name}`,'bad');toast(`${l.n} 叛降`);removeArmy(a);return;}
           assignLeader(a,null);a.mor-=20;facShift('wd',-5);l.loy-=15;logMsg(`夺${l.n}兵权`,'ming');}},
       {t:'作罢',d:'',fx(){}},
     ];}},

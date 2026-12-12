@@ -136,7 +136,7 @@ function renderFight(force){
   P.querySelector('.fx').innerHTML=S?fightNotes(F,S).map(([c,t])=>`<span class="${c}">${t}</span>`).join(''):'';
   const m0=S&&S.ming.slice().sort((x,y)=>y.men-x.men)[0];
   P.querySelector('.fb2').innerHTML=F&&m0?`<button onclick="doKaojun(${m0.id});renderFight(true)" data-tip="kao">犒军 <small>内帑 ${fmtW(kaoCost(m0))}</small></button><button onclick="callAid(${F.cell})">调援</button>
-    <button ${!m0.line||m0.food>=FOOD_CAP-2?'disabled':''} onclick="doYunliang(${m0.id});renderFight(true)">运粮 <small>${m0.line?fmtW(yunCost(m0))+' 万两':'粮道断'}</small></button><span class="fd">军粮 <b class="${m0.food<10?'r':m0.food<25?'y':''}">${Math.floor(m0.food)}</b> 日</span>`:'';
+    <button ${!m0.line||m0.food>=(m0.foodCap||FOOD_CAP)-2?'disabled':''} onclick="doYunliang(${m0.id});renderFight(true)">运粮 <small>${m0.line?fmtW(yunCost(m0))+' 万两':'粮道断'}</small></button><span class="fd">军粮 <b class="${m0.food<10?'r':m0.food<25?'y':''}">${Math.floor(m0.food)}</b> 日</span>`:'';
   P.querySelector('.fo').innerHTML=S?`<i style="width:${ratio*100}%"></i><span>${oddsText(S.pm/Math.max(.01,S.pf))}</span>`:'';
   P.querySelector('.fb').innerHTML=F?`<button class="${F.stance==='die'?'on':''}" onclick="setStance('die')" data-tip="st:die">死 战</button><button ${F.cd>0?'disabled':''} onclick="setStance('charge')" data-tip="st:charge">冲 锋${F.cd>0?`<small>${F.cd}日</small>`:''}</button>
     <button class="${F.stance==='hold'?'on':''}" onclick="setStance('hold')" data-tip="st:hold">坚 守</button><button class="alt" onclick="setStance('retreat')" data-tip="st:retreat">撤 退</button>`
@@ -169,7 +169,7 @@ function drawFight(now){
     if((isM&&routM)||(!isM&&routF)){const k=(now-FV.endAt)/1000;px-=dir*k*60*(1+f.ph*.2);}
     if(f.row===0&&clash>=1&&!FV.result)px+=Math.sin(now/120+f.ph)*2.5*dir;
     return[px,py];};
-  const kill=(arr,tgt,isM)=>{let alive=arr.filter(f=>!f.dead);while(alive.length>tgt){const fr=alive.filter(f=>f.row===Math.min(...alive.map(a=>a.row)));const v=fr[Math.floor(Math.random()*fr.length)];v.dead=1;
+  const kill=(arr,tgt,isM)=>{let alive=arr.filter(f=>!f.dead);tgt=Math.max(0,tgt||0);while(alive.length>tgt){const fr=alive.filter(f=>f.row===Math.min(...alive.map(a=>a.row)));const v=fr[Math.floor(Math.random()*fr.length)];v.dead=1;
       const[px,py]=place(v,0,isM);FV.corpses.push({x:px,y:py,c:isM?'#7a2a20':'#2a3038',a:Math.random()*3});if(FV.corpses.length>260)FV.corpses.shift();alive=arr.filter(f=>!f.dead);}
     // 补位：后排前移
     const rows=[...new Set(alive.map(f=>f.row))].sort((a,b)=>a-b);rows.forEach((r,i)=>{for(const f of alive)if(f.row===r)f.row=i;});};

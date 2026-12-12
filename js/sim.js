@@ -54,7 +54,7 @@ const chById=id=>id==null?null:G.chars[id];
 const army=id=>G.armies.find(a=>a.id===id);
 const cs=id=>G.cs[id];
 const has=id=>G.ref.done.includes(id);
-const yearName=y=>{if(y<=1627)return'天启七年';const i=y-1627;return'崇祯'+(i===1?'元':i<=10?'〇一二三四五六七八九十'[i]:'十'+'〇一二三四五六七八九'[i-10])+'年';};
+const yearName=y=>{if(y<=1627)return'天启七年';const i=y-1627,D='〇一二三四五六七八九';return'崇祯'+(i===1?'元':i<=10?'〇一二三四五六七八九十'[i]:i<20?'十'+D[i-10]:D[Math.floor(i/10)]+'十'+(i%10?D[i%10]:''))+'年';};
 const MONTHS=['正月','二月','三月','四月','五月','六月','七月','八月','九月','十月','冬月','腊月'];
 const dateStr=()=>`${yearName(G.y)} · ${MONTHS[G.m-1]}`;
 const fmtW=v=>(Math.abs(v)>=10?v.toFixed(0):v.toFixed(1));
@@ -139,6 +139,9 @@ function killChar(c,how){
   c.st='dead';c.how=how;
   logMsg(`${c.n}${how}`,'dim');
 }
+// 叛降：交出官职、巡抚、兵权，免得叛将还挂着本朝的官
+function defectChar(c){if(!c)return;if(c.off)appoint(c.off,null,true);if(c.xf&&G.xf){G.xf[c.xf]=null;c.xf=null;}
+  if(c.army!=null){const a=army(c.army);if(a)a.lead=null;c.army=null;}c.st='defected';}
 function assignLeader(a,charId){
   const old=chById(a.lead);if(old){old.army=null;if(old.st==='army')old.st='idle';}
   const c=chById(charId);if(c&&c.xf&&G.xf){G.xf[c.xf]=null;c.xf=null;if(c.st==='xunfu')c.st='idle';}
@@ -242,7 +245,7 @@ function newArmy(side,n,at,men,q,o={}){
 function removeArmy(a){
   G.armies=G.armies.filter(b=>b!==a);
   if(a.side===1){const c=chById(a.lead);if(c){c.army=null;if(c.st==='army')c.st='idle';}}
-  if(G.emp&&G.emp.army===a.id){G.emp=null;logMsg('圣驾回銮京师','ming');}
+  if(G.emp&&G.emp.army===a.id){G.emp=null;logMsg(`圣驾回銮${CELLS[KINGS].name}`,'ming');}
   for(const b of G.armies)if(b.mis.k==='hunt'&&b.mis.t===a.id)b.mis={k:b.mis.back||'hold',z:b.mis.z};
   if(G.sel&&G.sel.k==='army'&&G.sel.id===a.id)G.sel=null;
 }
@@ -363,7 +366,7 @@ function battleAt(id){
   const pm=ming.reduce((s,a)=>s+power(a,id,st),0)*fear*coord*(st==='die'?1.25:st==='hold'?.75:1)*(ch?2:1),pf=foe.reduce((s,a)=>s+power(a,id,null,wall),0)*(st==='die'?1.2:st==='hold'?.7:1)*(ch?1.3:1);
   const mk=(st==='die'?.5:st==='hold'?.8:1)*(fear<1?1.3:1);if(ch)F.charge=0;
   const hit=(group,dmg,mm)=>{const tot=group.reduce((s,a)=>s+a.men,0);let L=0;
-    for(const a of group){const loss=dmg*a.men/tot;a.men-=loss;L+=loss;a.mor-=(loss/Math.max(.1,a.men)*110+1.2)*(G.emp&&G.emp.army===a.id?.6:1)*mm;}return L;};
+    for(const a of group){const loss=Math.min(a.men,dmg*a.men/tot);a.men-=loss;L+=loss;a.mor-=(loss/Math.max(.1,a.men)*110+1.2)*(G.emp&&G.emp.army===a.id?.6:1)*mm;}return L;};
   F.lossF+=hit(foe,pm*.012*(.7+rnd()*.6),1);F.lossM+=hit(ming,pf*.012*(.7+rnd()*.6),mk);F.days++;
   generalRetreat(F,ming,pm,pf);
   for(const a of here)if(a.men<.05||a.mor<12)rout(a,a.men<.05);
@@ -374,7 +377,7 @@ function battleOther(id,here){                 // 不涉大明之战：金攻察
   for(const a of here){B=here.filter(b=>hostile(a.side,b.side));if(B.length){A=here.filter(x=>x.side===a.side||(isAlly(x.side,a.side)&&B.some(b=>hostile(x.side,b.side))));break;}}
   if(!A||!B||!B.length)return;
   const pa=A.reduce((s,a)=>s+power(a,id),0),pb=B.reduce((s,b)=>s+power(b,id),0);
-  const hit=(group,dmg)=>{const tot=group.reduce((s,a)=>s+a.men,0);for(const a of group){const loss=dmg*a.men/tot;a.men-=loss;a.mor-=loss/Math.max(.1,a.men)*110+1.2;}};
+  const hit=(group,dmg)=>{const tot=group.reduce((s,a)=>s+a.men,0);for(const a of group){const loss=Math.min(a.men,dmg*a.men/tot);a.men-=loss;a.mor-=loss/Math.max(.1,a.men)*110+1.2;}};
   hit(B,pa*.012*(.7+rnd()*.6));hit(A,pb*.012*(.7+rnd()*.6));
   for(const a of here)if(a.men<.05||a.mor<12)rout(a,a.men<.05);
   G.battleFx=G.battleFx||{};G.battleFx[id]=G.day;
@@ -450,20 +453,24 @@ function capture(id,side){
     else if(prev===1||prev===3)logMsg(`官军收复${c.name}`,'good');else logMsg(`官军攻取${c.name===SIDE[prev].n?'':SIDE[prev].n}${c.name}`,'ming');
     powersOnCapture(id,1,prev);
     if(id===CID['盛京']||id===CID['赫图阿拉'])jinSeatLost(c.name);return;}
+  const wasCap=id===KINGS;
+  // 后金入塞掠城，掠完就走、城自复；但都城被攻破不算「掠」：天子已经出奔，破城之兵就地驻守
+  const jinLoot=side===2&&!wasCap&&(isDeep(id)||armiesAt(id,2).some(a=>a.mis.k==='raid'));
   if(id===KINGS){const to=typeof fleeTarget==='function'?fleeTarget(id):null;
     if(to==null){s.o=side;const b=G.armies.filter(a=>a.at===id&&a.side===side).sort((x,y)=>y.men-x.men)[0];
       G.overBy=(side===2?G.jin.name:SIDE[side].n)+(b?(leaderName(b)&&leaderName(b)!==SIDE[side].n?leaderName(b):'')+`部 ${menStr(b.men)}`:'');return gameOver('fall',side);}
-    moveCapital(to,'flee');}   // 天子出奔，城照样丢
-  if(c.name==='京师'){G.auth=Math.max(0,G.auth-10);logMsg(`京师陷于${SIDE[side].n}，北方已非我有`,'bad');toast('京师陷落');if(typeof northLost==='function')northLost(side);}
+    moveCapital(to,'flee');   // 天子出奔，城照样丢
+    if(side===2)for(const a of armiesAt(id,2)){a.mis={k:'hold'};a.raid=null;a.path=[];}}
+  if(c.name==='京师'&&!jinLoot){G.auth=Math.max(0,G.auth-10);logMsg(`京师陷于${SIDE[side].n}，北方已非我有`,'bad');toast('京师陷落');if(typeof northLost==='function'&&!G.flags.northLost)northLost(side);}   // 北京失守的连锁反应只来一次
   if(c.zone==='北直隶'&&prev===1)G.stats.bzLost=(G.stats.bzLost||0)+1;
   if(side!==2&&side!==3){s.o=side;s.rt=0;s.sack=Math.max(s.sack,4);if(prev===1){G.auth=Math.max(0,G.auth-1);if(p)p.mor-=2;}
     logMsg(`${SIDE[side].n}取${c.name}`,prev===1?'bad':'sys');powersOnCapture(id,side,prev);return;}
   if(side===2){
     s.o=2;
-    if(isDeep(id)||armiesAt(id,2).some(a=>a.mis.k==='raid')){s.tmp=1;s.sack=12;if(p){p.pop*=.985;p.mor-=4;}G.jin.pool+=.15;logMsg(`${G.jin.name}兵掠${c.name}`,'bad');}
+    if(jinLoot){s.tmp=1;s.sack=12;if(p){p.pop*=.985;p.mor-=4;}G.jin.pool+=.15;logMsg(`${G.jin.name}兵掠${c.name}`,'bad');}
     else logMsg(`${c.name}陷于${G.jin.name}`,prev===1?'bad':'sys');
     powersOnCapture(id,2,prev);
-    if(c.name==='南京')G.auth-=20;
+    if(c.name==='南京')G.auth=Math.max(0,G.auth-20);
     if(prev===1)G.auth=Math.max(0,G.auth-(isDeep(id)?.5:3));
   }else if(side===3){
     s.o=3;s.sack=12;s.rt=0;if(p){p.mor-=3;p.pop*=.99;}
@@ -471,7 +478,7 @@ function capture(id,side){
     logMsg(`流寇${armiesAt(id,3).map(leaderName).join('、')}陷${c.name}`,'bad');
     if(c.name==='南京')G.auth-=20;
     G.auth=Math.max(0,G.auth-1);
-    if(c.name==='凤阳'&&!G.flags.fengyang){G.flags.fengyang=1;G.auth-=12;G.susp+=8;logMsg('流寇焚凤阳皇陵！','bad');queueEvent('fengyangBurn');}
+    if(c.name==='凤阳'&&!G.flags.fengyang){G.flags.fengyang=1;G.auth=Math.max(0,G.auth-12);G.susp+=8;logMsg('流寇焚凤阳皇陵！','bad');queueEvent('fengyangBurn');}
   }
 }
 // 失了一座都城：退保另一座；两座都失、或大军已没又无兵可补，才算亡
@@ -581,15 +588,17 @@ function jinThink(a){
     return;}
   if(a.mis.k==='home'){if(!a.path.length){
       if(JIN_HOMEZ.has(CELLS[a.at].zone)||CELLS[a.at].zone==='漠南'){const m=army(G.jin.main);
-        if(m&&m!==a){m.men+=a.men;removeArmy(a);}else{a.mis={k:'hold'};}}
+        if(m&&m!==a){const add=Math.min(a.men,Math.max(0,jinCap()-m.men));m.men+=add;G.jin.pool=Math.min(30,G.jin.pool+(a.men-add));removeArmy(a);}else{a.mis={k:'hold'};}}   // 归营：主力满员则余众回旗下休整，不能把主力越撑越大
       else orderMove(a,CID['盛京'],a.mis);}
     return;}
 }
+// 八旗主力员额上限（万）：丁口有限，满员之外的兵留在旗下（G.jin.pool）
+function jinCap(){const yr=G.y-1627;return yr<4?8+yr*.3:9+yr*.9;}
 function jinMonth(){
   if(G.flags.jinDead)return;
   const yr=G.y-1627;
   const home=CELLS.filter(c=>JIN_HOMEZ.has(c.zone)),held=home.filter(c=>G.cs[c.id].o===2).length/home.length;
-  const mainA=army(G.jin.main),E=jinEra(),cap0=yr<4?8+yr*.3:9+yr*.9,threat=G.armies.some(b=>b.side===1&&JIN_HOMEZ.has(CELLS[b.at].zone));
+  const mainA=army(G.jin.main),E=jinEra(),cap0=jinCap(),threat=G.armies.some(b=>b.side===1&&JIN_HOMEZ.has(CELLS[b.at].zone));
   // 八旗丁口有限；老巢受威胁或大军覆没时，蒙古诸部、汉军援兵来得更快
   G.jin.pool=Math.min(30,G.jin.pool+(.16+yr*.02)*E.regen*Math.max(.35,held)*(G.peace?1.3:1)+(threat||!mainA?.4*E.regen:0));
   if(G.jin.era!==E.y){if(G.jin.era!=null&&E.y===1631)logMsg(`${G.jin.name}铸成红衣大炮「天佑助威大将军」——从此攻城有炮`,'bad');G.jin.era=E.y;}
@@ -634,6 +643,8 @@ function spawnRebel(cellId,men,name){
   if(nm&&busy(nm)&&!name)nm=null;
   for(let i=0;!nm&&i<REBEL_NAMES.length;i++){const c=REBEL_NAMES[G.rebelIdx++%REBEL_NAMES.length];if(!isGone(c)&&!busy(c))nm=c;}
   nm=nm||'无名寇';
+  // 都城不能凭空落入流寇之手（那样会绕过城破、出奔与判负）：改在城外近郊起事，要拿都城得真打
+  if(cellId===KINGS&&G.cs[cellId].o===1){const nb=CELLS[cellId].nbrs.filter(j=>j!==KINGS);if(nb.length)cellId=nb.find(j=>G.cs[j].o===1)??nb[0];}
   const a=newArmy(3,nm,cellId,men,25,{lead:nm,mis:{k:'roam'},mor:80});
   if(G.cs[cellId].o===1){G.cs[cellId].o=3;G.cs[cellId].sack=6;}
   return a;
@@ -655,7 +666,7 @@ function checkCapitalThreat(){
 /* ---------- 每月 ---------- */
 function monthTick(){
   const L=computeLedger();G.ledger=L;
-  G.tre+=L.tin-(L.tout-L.out['九边军饷']);G.privy+=L.pnet;haulTick();
+  G.tre+=L.tin-(L.tout-L.out['九边军饷']);G.privy+=L.pnet;if(G.privy<0){G.privy=0;facShift('hg',-1);}haulTick();   // 内帑见底：宫中用度只能缩减，宦官怨望
   if(typeof tjMonth==='function')tjMonth();
   if(typeof localMonth==='function')localMonth();
   payTick();                                     // 军饷：太仓不够就欠
@@ -713,12 +724,12 @@ function provinces(){
     // 民变
     const kouHere=G.armies.filter(a=>a.side===3&&CELLS[a.at].zone===z).length,kouAll=G.armies.filter(a=>a.side===3).length;
     if(unrestStep(z,p)&&kouHere<3&&kouAll<16){
-      const cand=ids.filter(i=>G.cs[i].o===1&&!G.armies.some(a=>a.at===i&&a.side===1));
+      const cand=ids.filter(i=>i!==KINGS&&G.cs[i].o===1&&!G.armies.some(a=>a.at===i&&a.side===1));   // 都城有禁军与锦衣卫，民变起不到城里
       if(cand.length){const men=clamp(p.pop*.0006*(1+Math.max(0,35-p.mor)/20),.5,4)*(typeof dmul==='function'?dmul('reb'):1);const a=spawnRebel(pick(cand),men);p.unrest=10;p.uw=0;
         logMsg(`${z}${unrestKind(z)}啸聚，${a.n}揭竿而起（${menStr(men)}）`,'bad');if(typeof intelRebel==='function')intelRebel(z);}}
   }
   // 三边/五省总督：辖区吏治、民心微升
-  for(const o of['sanbian','zongli','xuanda'])if(G.off[o]!=null)for(const z of OFF[o].region)if(G.prov[z])G.prov[z].mor+=(os(o)-5)*.08;
+  for(const o of['sanbian','zongli','xuanda'])if(G.off[o]!=null)for(const z of OFF[o].region)if(G.prov[z])G.prov[z].mor=clamp(G.prov[z].mor+(os(o)-5)*.08,0,100);
 }
 function kouMonth(){
   for(const a of G.armies.filter(a=>a.side===3)){
@@ -812,8 +823,8 @@ function doZhaofu(a){const regional=OFFICES.filter(o=>o.region&&o.region.include
   if(ok){G.pacified.push({z:CELLS[a.at].zone,men:a.men,n:a.n,due:G.day+540});if(p)p.mor+=4;logMsg(`${a.n}受抚，散众归农`,'good');toast(`${a.n} 受抚`);removeArmy(a);}
   else{G.auth-=3;logMsg(`招抚${a.n}不成，银两为其所得`,'bad');toast('招抚不成');a.men+=cost/40;}
   refresh();}
-function doDisband(a){if(!spend(1,'mil'))return;logMsg(`${a.n}裁撤`,'ming');removeArmy(a);refresh();}
-function doReinforce(a,men){const z=CELLS[a.at].zone,c=recruitCost(z)*men;if(G.cs[a.at].o!==1){toast('须在大明境内补员');return;}
+function doDisband(a){if(!a||!spend(1,'mil'))return;logMsg(`${a.n}裁撤`,'ming');removeArmy(a);refresh();}
+function doReinforce(a,men){if(!a)return;const z=CELLS[a.at].zone,c=recruitCost(z)*men;if(G.cs[a.at].o!==1){toast('须在大明境内补员');return;}
   if(G.tre<c){toast('太仓银不足');return;}if(!spend(1,'mil'))return;G.tre-=c;a.q=(a.q*a.men+30*men)/(a.men+men);a.men+=men;logMsg(`${a.n}补员 ${menStr(men)}`,'ming');refresh();}
 function setPolicy(k,v){if(G.pol[k]===v)return;if(!spend(3))return;G.pol[k]=v;
   if(k==='chang'&&v===2){G.susp+=6;facShift('dl',-10);}
@@ -879,11 +890,12 @@ function commandArmy(a,cell){
 }
 function setSiegeMode(id,mode){const a=army(id),s=G.cs[a.at];if(s.siege&&s.siege.side===1){s.siege.mode=mode;logMsg(`${a.n}${mode==='gong'?'蚁附强攻':'深沟高垒，围而困之'}${CELLS[a.at].name}`,'ming');}refreshSel();}
 function doSplit(a){
-  if(a.men<1){toast('兵少，不可再分');return;}if(!spend(1,'mil'))return;
+  if(!a)return;if(a.men<1){toast('兵少，不可再分');return;}if(!spend(1,'mil'))return;
   const h=a.men/2;a.men-=h;const b=newArmy(1,a.n.replace(/·分.*$/,'')+'·分营',a.at,h,a.q,{mor:a.mor,mis:{k:'hold'},mix:mixOf(a),food:a.food});b.payLv=a.payLv;
   logMsg(`${a.n}分兵 ${menStr(h)}`,'ming');G.sel={k:'army',id:b.id};refresh();
 }
 function doMerge(a){
+  if(!a)return;
   const others=G.armies.filter(b=>b!==a&&b.side===1&&b.at===a.at&&b.rout<=0);
   if(!others.length){toast('此地别无官军');return;}if(!spend(1,'mil'))return;
   for(const b of others){const tot=a.men+b.men;
@@ -900,7 +912,7 @@ function doQinzheng(a){
   G.emp={army:a.id,since:G.day};a.mor=Math.min(100,a.mor+25);G.auth=Math.min(100,G.auth+3);facShift('dl',-10);
   logMsg(`天子御驾亲征，驻跸${a.n}`,'ming');toast('御驾亲征');refresh();
 }
-function doHuiluan(){if(!G.emp)return;if(!spend(4))return;G.emp=null;logMsg('圣驾回銮京师','ming');refresh();}
+function doHuiluan(){if(!G.emp)return;if(!spend(4))return;G.emp=null;logMsg(`圣驾回銮${CELLS[KINGS].name}`,'ming');refresh();}
 
 /* ---------- 游戏结束 ---------- */
 function gameOver(k,side){if(G.over)return;G.over=k;G.overSide=side;G.paused=true;showEnd(k);}

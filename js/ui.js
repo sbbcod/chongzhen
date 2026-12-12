@@ -196,7 +196,7 @@ function release(cid){if(!spend(3))return;const c=chById(cid);c.st='idle';c.loy=
 function reformAsk(id){if(!spend(5))return;if(!startReform(id))toast('太仓银不足');refresh();}
 function reroll(t){if(!spend(5))return;rollOffers(t);refresh();}
 function pickLeader(aid){
-  const a=army(aid);
+  const a=army(aid);if(!a)return;
   const cands=G.chars.filter(c=>c.st!=='dead'&&c.st!=='unborn'&&c.st!=='jail'&&c.st!=='defected'&&c.st!=='retired'&&c.kind!=='洋'&&c.army!==aid&&(c.kind==='将'||c.kind==='女将'||c.jun>=5))
     .sort((x,y)=>y.jun-x.jun);
   openSheet(`<div class="kick">${a.n}</div><h2>择将</h2><p class="lead">换将耗精力 3。朝中阁部大臣领兵，须交出原职；督抚可兼领。</p>
@@ -204,7 +204,7 @@ function pickLeader(aid){
       <div>${statLine(c)} 忠 ${bar(loyShown(c),100,tone2(loyShown(c)))}</div><div class="trs">${traitTags(c)}</div><div class="note">${c.note}</div></div></div>`).join('')}</div>
     <div class="foot"><span></span><button class="btn alt" onclick="closeSheet()">作 罢</button></div>`);
 }
-function doLeader(aid,cid){if(!spend(3,'mil'))return;assignLeader(army(aid),cid);closeSheet();logMsg(`命${chById(cid).n}统领${army(aid).n}`,'ming');refresh();}
+function doLeader(aid,cid){if(!army(aid)||!spend(3,'mil'))return;assignLeader(army(aid),cid);closeSheet();logMsg(`命${chById(cid).n}统领${army(aid).n}`,'ming');refresh();}
 
 /* ---------- 右侧：告警与大纲 ---------- */
 function alerts(){
@@ -261,7 +261,7 @@ function armyCard(a){
     <div class="kv"><span>训练</span>${bar(a.q,100,tone2(a.q))}<span>士气</span>${bar(a.mor,100,tone2(a.mor))}</div>
     ${a.side===1?armyLogi(a):`<div class="kv"><span>兵种</span>${mixBar(mixOf(a))}<span class="m">${mixText(mixOf(a))}</span></div>`}
     <div class="m">${CELLS[a.at].name}（${RUGN[RUG[a.at]]}）· ${missionText(a)}${a.disobey?' · <span class="r">跋扈不奉调</span>':''}${a.arrears?` · <span class="r">欠饷 ${a.arrears} 月</span>`:''}${G.emp&&G.emp.army===a.id?' · <span class="g">御驾在此</span>':''}</div>`;
-  if(a.side===1&&G.cs[a.at].occ&&typeof occNeed==='function'){const i=a.at,g=occGarrison(i),nd=occNeed(i);h+=`<div class="kv"><span>镇抚</span><b class="${g>=nd?'g':'r'}">${CELLS[i].name}新附 · 须留驻 ${menStr(nd)}（现 ${menStr(g)}）· ${occTag(i)}</b></div>`;}
+  if(a.side===1&&G.cs[a.at].occ&&G.cs[a.at].o===1&&typeof occNeed==='function'){const i=a.at,g=occGarrison(i),nd=occNeed(i);h+=`<div class="kv"><span>镇抚</span><b class="${g>=nd?'g':'r'}">${CELLS[i].name}新附 · 须留驻 ${menStr(nd)}（现 ${menStr(g)}）· ${occTag(i)}</b></div>`;}
   if(a.side===1){const z=CELLS[a.at].zone,sg=G.cs[a.at].siege,mates=G.armies.filter(b=>b!==a&&b.side===1&&b.at===a.at).length;
     const dc=docOf(a);h+=`<div class="fzr doc"><span>方略</span>${Object.entries(DOC).map(([k,v])=>`<button class="sm ${dc===k?'on':''}" data-tip="doc:${k}" onclick="setDoc(${a.id},'${k}')">${v.n}</button>`).join('')}</div><div class="m">${DOC[dc].d}${sg&&sg.side===1?` · 攻城：${dc==='bold'?'强攻':'围困'}（约 ${siegeDays(a,a.at,dc==='bold'?'gong':'wei')} 日）`:''}</div>`;
     h+=`<div class="btns">${z in G.prov?`<button class="sm ${a.mis.k==='guard'?'on':''}" onclick="setGuard(${a.id})">镇守${z}</button>`:''}<button class="sm ${a.mis.k==='hold'&&!a.path.length?'on':''}" onclick="setHold(${a.id})">驻守</button>
@@ -271,9 +271,9 @@ function armyCard(a){
       <p class="hint">右键地图：调往该处（行动点 1）；右键敌军：进剿；右键敌城：攻城。仗怎么打，由主将按方略临阵决断——你管不到阵前，除非御驾亲征。旨意送到军前要走驿路。</p>`;}
   return h;
 }
-function setGuard(id){if(!spend(1,'mil'))return;const a=army(id);a.mis={k:'guard',z:CELLS[a.at].zone};a.path=[];refreshSel();renderOutliner();}
-function setHold(id){if(!spend(1,'mil'))return;const a=army(id);a.mis={k:'hold'};a.path=[];refreshSel();renderOutliner();}
-function sendHunt(id){if(!spend(1,'mil'))return;const t=army(id);const m=G.armies.filter(a=>a.side===1&&!a.disobey).map(a=>({a,d:stepsBetween(a.at,t.at,12)})).sort((x,y)=>x.d-y.d)[0];
+function setGuard(id){const a=army(id);if(!a||!spend(1,'mil'))return;a.mis={k:'guard',z:CELLS[a.at].zone};a.path=[];refreshSel();renderOutliner();}
+function setHold(id){const a=army(id);if(!a||!spend(1,'mil'))return;a.mis={k:'hold'};a.path=[];refreshSel();renderOutliner();}
+function sendHunt(id){const t=army(id);if(!t){toast('敌军已去');return;}if(!spend(1,'mil'))return;const m=G.armies.filter(a=>a.side===1&&!a.disobey).map(a=>({a,d:stepsBetween(a.at,t.at,12)})).sort((x,y)=>x.d-y.d)[0];
   if(!m){toast('无兵可遣');return;}issueOrder(m.a,t.at,{k:'hunt',t:t.id});logMsg(`命${m.a.n}进剿${leaderName(t)}`,'ming');refreshSel();}
 function provCard(z,cell){
   const p=G.prov[z],c=cell!=null?CELLS[cell]:null,s=cell!=null?G.cs[cell]:null;

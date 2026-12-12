@@ -42,7 +42,7 @@ const MEMO={
       {t:'宽限一年',d:'东林好感 +6',fx(){facShift('dl',6);}},
     ]},
   hegong:{w:3,cd:540,who:'@gong',kick:'工部',title:'黄河决口',cond:()=>mingProvs().some(z=>['河南','南直隶','山东'].includes(z)),
-    text:c=>{c.z=pick(mingProvs().filter(z=>['河南','南直隶','山东'].includes(z)));return`${c.z}急报：黄河决口，淹没州县十数，漂没田庐无算。河道总督请拨银堵口，否则秋粮无望。`;},
+    text:c=>{const L=mingProvs().filter(z=>['河南','南直隶','山东'].includes(z));if(!L.includes(c.z))c.z=pick(L);/* 同一道奏疏前后说的是同一省 */return`${c.z}急报：黄河决口，淹没州县十数，漂没田庐无算。河道总督请拨银堵口，否则秋粮无望。`;},
     opts:c=>[
       {t:'拨银堵口',d:`太仓 −35 · ${c.z}存粮 +12、民心 +4`,fx(){G.tre-=35;G.prov[c.z].grain+=12;G.prov[c.z].mor+=4;}},
       {t:'令地方自筹',d:`${c.z}存粮 −18、民心 −6、吏治 −3`,fx(){const p=G.prov[c.z];p.grain-=18;p.mor-=6;p.gov-=3;}},

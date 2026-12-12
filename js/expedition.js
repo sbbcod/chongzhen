@@ -106,9 +106,11 @@ function cancelExp(){if(!G.exp)return;logMsg('罢远征，诸军就地驻扎','m
 // 每日：看看会齐了没有
 function expTick(){
   const E=G.exp;if(!E||E.state!=='muster')return;
-  const live=E.parts.map(army).filter(a=>a&&a.rout<=0);E.parts=live.map(a=>a.id);
+  // 只有覆没的才除名；路上打了败仗溃退的，收拢之后接着赶往集结地
+  const live=E.parts.map(army).filter(Boolean);E.parts=live.map(a=>a.id);
   if(!live.length){logMsg('远征诸军未及会齐，已散','bad');G.exp=null;return;}
-  const here=live.filter(a=>a.at===E.rally&&!a.path.length&&!a.pend);
+  for(const a of live)if(a.rout<=0&&a.at!==E.rally&&!a.path.length&&!a.pend){a.mis={k:'move',t:E.rally};orderMove(a,E.rally,a.mis);}
+  const here=live.filter(a=>a.at===E.rally&&!a.path.length&&!a.pend&&a.rout<=0);
   if(here.length<live.length&&G.day<E.due)return;
   if(!here.length){if(G.day>=E.due+30){logMsg('远征诸军久不能会，作罢','bad');G.exp=null;}return;}
   // 合营

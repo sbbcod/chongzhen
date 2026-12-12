@@ -15,8 +15,8 @@ const canSouth=()=>!G.flags.south&&G.cs[CID['南京']].o===1&&G.cs[CID['京师']
 function nanqian(){
   if(!canSouth())return;
   G.flags.south=1;G.flags.southDay=G.day;KINGS=CID['南京'];G.flags.capital=KINGS;
-  G.auth-=15;facShift('dl',-15);facShift('xq',-10);facShift('wd',-5);
-  for(const z of['北直隶','山东','山西'])if(G.prov[z])G.prov[z].mor-=15;
+  G.auth=Math.max(0,G.auth-15);facShift('dl',-15);facShift('xq',-10);facShift('wd',-5);
+  for(const z of['北直隶','山东','山西'])if(G.prov[z])G.prov[z].mor=Math.max(0,G.prov[z].mor-15);
   const bj=G.cs[CID['京师']];bj.gar=Math.max(.5,bj.gar*.5);
   G.cs[KINGS].fort+=3;G.cs[KINGS].gar+=1;
   const jy=G.armies.find(a=>a.side===1&&a.n==='京营');if(jy)orderMove(jy,KINGS,{k:'move',t:KINGS});
@@ -77,6 +77,6 @@ function northLost(side){
   G.flags.northLost=G.day;G.jin.mult+=.2;G.jin.pool+=4;
   const big=G.armies.filter(a=>a.side===3).sort((a,b)=>b.men-a.men)[0];
   if(big){big.raid={target:KINGS,until:G.day+420};big.mis={k:'raid'};big.men*=.8;}   // 主力南下，留部分守北京
-  for(const z in G.prov)if(z!=='南直隶'&&z!=='浙江')G.prov[z].mor-=6;
+  for(const z in G.prov)if(z!=='南直隶'&&z!=='浙江')G.prov[z].mor=Math.max(0,G.prov[z].mor-6);
   logMsg(`${side===2?G.jin.name+'入主北京':'闯军据北京'}，挥师南下，兵锋直指南京`,'bad');
 }
