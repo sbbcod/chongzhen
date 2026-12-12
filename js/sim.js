@@ -58,7 +58,7 @@ const yearName=y=>{if(y<=1627)return'天启七年';const i=y-1627;return'崇祯'
 const MONTHS=['正月','二月','三月','四月','五月','六月','七月','八月','九月','十月','冬月','腊月'];
 const dateStr=()=>`${yearName(G.y)} · ${MONTHS[G.m-1]}`;
 const fmtW=v=>(Math.abs(v)>=10?v.toFixed(0):v.toFixed(1));
-const menStr=m=>m>=1?`${m.toFixed(m>=10?0:1)}万`:`${Math.round(m*10)}千`;
+const menStr=m=>m>=.95?`${m.toFixed(m>=10?0:1)}万`:`${Math.round(m*10)}千`;
 
 function newGame(diff){
   KINGS=CID['京师'];
@@ -69,9 +69,9 @@ function newGame(diff){
     ref:{done:[],act:{mil:null,fin:null,civ:null},offer:{mil:[],fin:[],civ:[]}},
     armies:[],aid:1,ev:{},flags:{},logs:[],queue:[],musters:[],pacified:[],ledger:null,
     jin:{pool:2,name:'后金',mult:1.7,lastRaid:-9999,main:null},rebelIdx:0,warned:{},
-    stats:{won:0,lost:0,relief:0,rebelsBeaten:0,jinBeaten:0,bzLost:0,jinCities:0},disasters:[],emp:null,peace:null,cd:{},rel:{...REL0},dip:null};
+    stats:{won:0,lost:0,relief:0,rebelsBeaten:0,jinBeaten:0,bzLost:0,jinCities:0},disasters:[],emp:null,peace:null,cd:{},rel:{...REL0},dip:null,later:[],plots:[],chron:[]};
   for(const z of MING_Z){const B=PROV_BASE[z];
-    G.prov[z]={pop:B.pop,mor:B.mor,grain:B.grain,dis:z==='陕西'?35:B.north?12:0,land:38+Math.round(rnd()*12),gov:42,exempt:0};}
+    G.prov[z]={pop:B.pop,mor:B.mor,grain:B.grain,dis:z==='陕西'?35:B.north?12:0,land:38+Math.round(rnd()*12),gov:42,exempt:0,unrest:0};}
   G.cs=CELLS.map(c=>{
     const fort=c.name==='京师'?10:c.name==='南京'?7:c.name==='盛京'?8:c.type==='outpost'?5:c.wall?4:c.type==='capital'?4:1;
     const gar=c.name==='京师'?1.5:c.name==='山海关'?2.5:c.name==='宁远'?2:c.name==='锦州'?1.5:c.name==='盛京'?2.5:c.name==='辽阳'?1.5:c.name==='汉城'?1.2:c.type==='capital'?1:c.type==='outpost'?.8:c.wall?.5:c.owner0===2||c.owner0===5?.6:.2;
@@ -628,7 +628,8 @@ function monthTick(){
   factionsMonth();
   charsMonth();
   emperorMonth();
-  for(const t in G.ref.act){const r=G.ref.act[t];if(!r)continue;r.prog+=100/REF[r.id].mo*reformSpeed(t);if(r.prog>=100)finishReform(t);}
+  for(const t in G.ref.act){const r=G.ref.act[t];if(!r)continue;r.prog+=100/REF[r.id].mo*reformSpeed(t);if(r.prog>=100)finishReform(t);else reformResist(t);}
+  depthMonth();
   jinMonth();
   kouMonth();
   powersMonth();
@@ -654,19 +655,17 @@ function provinces(){
     if(p.grain>35)p.pop*=1+.0006*(has('zhongdou')?1.6:1);
     if(p.grain<15)p.pop*=.993;
     const ids=ZCELLS[z],sacked=ids.filter(i=>G.cs[i].sack>0).length/ids.length,rebel=ids.filter(i=>G.cs[i].o===3).length/ids.length;
-    const target=62+(p.grain-50)*.35-p.dis*.3+(p.gov-50)*.15-(p.exempt>0?-10:lv)-p.land*.1-sacked*22-rebel*30
-      +(has('kaihai')&&['福建','浙江','广东'].includes(z)?8:0)+(has('yitiao')?6:0)+(G.auth-50)*.08
-      -(G.flags.shuijian&&JIANGNAN.has(z)?8:0);
+    const target=morTarget(z);
     p.mor=clamp(p.mor+(target-p.mor)*.07+(rnd()-.5)*.8,0,100);
     const gt=35+os('li')*4+(G.off.yushi!=null&&chById(G.off.yushi).traits.includes('清廉')?5:0)+(has('kaocheng')?15:0)+(G.pol.chang===2?5:0);
     p.gov=clamp(p.gov+(gt-p.gov)*.04,0,100);
     p.land=clamp(p.land+.1,0,100);
     // 民变
     const kouHere=G.armies.filter(a=>a.side===3&&CELLS[a.at].zone===z).length,kouAll=G.armies.filter(a=>a.side===3).length;
-    if(p.mor<35&&kouHere<3&&kouAll<16&&rnd()<(35-p.mor)/35*.35){
+    if(unrestStep(z,p)&&kouHere<3&&kouAll<16){
       const cand=ids.filter(i=>G.cs[i].o===1&&!G.armies.some(a=>a.at===i&&a.side===1));
-      if(cand.length){const men=clamp(p.pop*.0006*(1+(35-p.mor)/20),.5,4)*(typeof dmul==='function'?dmul('reb'):1);const a=spawnRebel(pick(cand),men);
-        logMsg(`${z}饥民啸聚，${a.n}揭竿而起（${menStr(men)}）`,'bad');if(typeof intelRebel==='function')intelRebel(z);}}
+      if(cand.length){const men=clamp(p.pop*.0006*(1+Math.max(0,35-p.mor)/20),.5,4)*(typeof dmul==='function'?dmul('reb'):1);const a=spawnRebel(pick(cand),men);p.unrest=10;p.uw=0;
+        logMsg(`${z}${unrestKind(z)}啸聚，${a.n}揭竿而起（${menStr(men)}）`,'bad');if(typeof intelRebel==='function')intelRebel(z);}}
   }
   // 三边/五省总督：辖区吏治、民心微升
   for(const o of['sanbian','zongli','xuanda'])if(G.off[o]!=null)for(const z of OFF[o].region)if(G.prov[z])G.prov[z].mor+=(os(o)-5)*.08;
@@ -740,31 +739,31 @@ function springDisaster(){
 }
 
 /* ---------- 玩家旨意 ---------- */
-function spend(n){if(typeof isPlay==='function'&&isPlay()){toast('推演之中，待下季再议');return false;}if(G.energy<n){toast(G.turn?'本季行动点已尽，结束本季吧':'精力不济，今日不宜再理政');return false;}G.energy-=n;if(typeof actBegin==='function')actBegin();return true;}
-function doRelief(z){const c=reliefCost(z);if(G.tre<c){toast('太仓银不足');return;}if(!spend(4))return;sfx('coin');
+function spend(n,kind){if(typeof isPlay==='function'&&isPlay()){toast('推演之中，待下季再议');return false;}if(apHave(kind)<n){toast(G.turn?`本季${AP_KIND[kind]?AP_KIND[kind][0]+'、':''}政务行动点不够了，结束本季吧`:'精力不济，今日不宜再理政');return false;}apTake(n,kind);if(typeof actBegin==='function')actBegin();return true;}
+function doRelief(z){const c=reliefCost(z);if(G.tre<c){toast('太仓银不足');return;}if(!spend(4,'fin'))return;sfx('coin');
   const xe=typeof xfEff==='function'&&G.xf?Math.min(1,xfEff(z)/.8):1,k=execRate()*xe;G.tre-=c;const p=G.prov[z];p.grain=Math.min(100,p.grain+38*k);p.mor=Math.min(100,p.mor+(6+(has('yigong')?5:0))*k);G.stats.relief++;
   if(G.xf){const cx=xfOf(z);if(cx&&cx.traits.includes('贪墨'))cx.wealth+=c*(1-k)*.4;if(typeof actWhy==='function')actWhy(`拨银 ${fmtW(c)} 万两，到民间约 ${fmtW(c*Math.min(1,k))} 万两：政令到位 ${Math.round(execRate()*100)}% · ${xfDesc(z)}`);}
   logMsg(`发帑赈济${z}（${c.toFixed(0)}万两，到民间约${Math.round(k*100)}%）`,'ming');refresh();}
-function doExempt(z){if(!spend(4))return;const p=G.prov[z];p.exempt=12;p.mor=Math.min(100,p.mor+8);logMsg(`蠲免${z}一年钱粮`,'ming');refresh();}
+function doExempt(z){if(!spend(4,'fin'))return;const p=G.prov[z];p.exempt=12;p.mor=Math.min(100,p.mor+8);logMsg(`蠲免${z}一年钱粮`,'ming');refresh();}
 function doRecruit(cell,men,t='b'){const z=CELLS[cell].zone,R=RECRUIT[t],c=recruitTypeCost(z,men,t);
   if(t==='q'&&!canHorse(cell)){toast('内地无马，骑兵须在北方边地招募');return;}
-  if(G.tre<c){toast('太仓银不足');return;}if(!spend(2))return;
+  if(G.tre<c){toast('太仓银不足');return;}if(!spend(2,'mil'))return;
   G.tre-=c;G.musters.push({cell,men,t,mix:{...R.mix},k:.6+.4*execRate(),due:G.day+R.days,name:`${z.slice(0,2)}${t==='q'?'骑营':t==='h'?'火器营':['营','镇兵','新军'][G.aid%3]}`});
   if(typeof actWhy==='function')actWhy(`政令到位 ${Math.round(execRate()*100)}%：实到约 ${menStr(men*(.6+.4*execRate()))}`);logMsg(`于${CELLS[cell].name}募${R.n} ${menStr(men)}，${Math.round(R.days/30)} 月后成军`,'ming');refresh();}
-function doFortify(cell){const cost=15*(1.1-os('gong')*.02);if(G.tre<cost){toast('太仓银不足');return;}if(!spend(2))return;
+function doFortify(cell){const cost=15*(1.1-os('gong')*.02);if(G.tre<cost){toast('太仓银不足');return;}if(!spend(2,'mil'))return;
   G.tre-=cost;G.cs[cell].fort+=2;logMsg(`修筑${CELLS[cell].name}城防`,'ming');refresh();}
-function doPrivy(n){if(G.privy<n){toast('内帑不足');return;}if(!spend(2))return;G.privy-=n;G.tre+=n;G.auth=Math.min(100,G.auth+n/25);facShift('hg',-n/12);facShift('dl',n/20);
+function doPrivy(n){if(G.privy<n){toast('内帑不足');return;}if(!spend(2,'fin'))return;G.privy-=n;G.tre+=n;G.auth=Math.min(100,G.auth+n/25);facShift('hg',-n/12);facShift('dl',n/20);
   logMsg(`发内帑 ${n} 万两充太仓`,'ming');refresh();}
 function doZhaofu(a){const regional=OFFICES.filter(o=>o.region&&o.region.includes(CELLS[a.at].zone)).map(o=>chById(G.off[o.id])).filter(Boolean);
   const soft=regional.some(c=>c.traits.includes('主抚'));
-  const cost=a.men*6*(soft?.7:1);if(G.tre<cost){toast('太仓银不足');return;}if(!spend(4))return;G.tre-=cost;
+  const cost=a.men*6*(soft?.7:1);if(G.tre<cost){toast('太仓银不足');return;}if(!spend(4,'mil'))return;G.tre-=cost;
   const p=G.prov[CELLS[a.at].zone];const ok=rnd()<.42+(soft?.2:0)+(p&&p.mor>40?.1:0);
   if(ok){G.pacified.push({z:CELLS[a.at].zone,men:a.men,n:a.n,due:G.day+540});if(p)p.mor+=4;logMsg(`${a.n}受抚，散众归农`,'good');toast(`${a.n} 受抚`);removeArmy(a);}
   else{G.auth-=3;logMsg(`招抚${a.n}不成，银两为其所得`,'bad');toast('招抚不成');a.men+=cost/40;}
   refresh();}
-function doDisband(a){if(!spend(1))return;logMsg(`${a.n}裁撤`,'ming');removeArmy(a);refresh();}
+function doDisband(a){if(!spend(1,'mil'))return;logMsg(`${a.n}裁撤`,'ming');removeArmy(a);refresh();}
 function doReinforce(a,men){const z=CELLS[a.at].zone,c=recruitCost(z)*men;if(G.cs[a.at].o!==1){toast('须在大明境内补员');return;}
-  if(G.tre<c){toast('太仓银不足');return;}if(!spend(1))return;G.tre-=c;a.q=(a.q*a.men+30*men)/(a.men+men);a.men+=men;logMsg(`${a.n}补员 ${menStr(men)}`,'ming');refresh();}
+  if(G.tre<c){toast('太仓银不足');return;}if(!spend(1,'mil'))return;G.tre-=c;a.q=(a.q*a.men+30*men)/(a.men+men);a.men+=men;logMsg(`${a.n}补员 ${menStr(men)}`,'ming');refresh();}
 function setPolicy(k,v){if(G.pol[k]===v)return;if(!spend(3))return;G.pol[k]=v;
   if(k==='chang'&&v===2){G.susp+=6;facShift('dl',-10);}
   logMsg(`改${POLICIES[k].n}为「${POLICIES[k].opts[v][0]}」`,'ming');G.ledger=computeLedger();refresh();}
@@ -816,7 +815,7 @@ function issueOrder(a,cell,mis){
 }
 // 玩家调兵：将领会掂量胜算，跋扈者会逗留
 function commandArmy(a,cell){
-  if(a.side!==1||G.over)return;if(!spend(1))return;
+  if(a.side!==1||G.over)return;if(!spend(1,'mil'))return;
   const foe=G.armies.find(b=>b.at===cell&&hostile(1,b.side));
   const mis=foe?{k:'hunt',t:foe.id}:{k:'move',t:cell};
   const c=chById(a.lead),withEmp=G.emp&&G.emp.army===a.id;
@@ -829,13 +828,13 @@ function commandArmy(a,cell){
 }
 function setSiegeMode(id,mode){const a=army(id),s=G.cs[a.at];if(s.siege&&s.siege.side===1){s.siege.mode=mode;logMsg(`${a.n}${mode==='gong'?'蚁附强攻':'深沟高垒，围而困之'}${CELLS[a.at].name}`,'ming');}refreshSel();}
 function doSplit(a){
-  if(a.men<1){toast('兵少，不可再分');return;}if(!spend(1))return;
+  if(a.men<1){toast('兵少，不可再分');return;}if(!spend(1,'mil'))return;
   const h=a.men/2;a.men-=h;const b=newArmy(1,a.n.replace(/·分.*$/,'')+'·分营',a.at,h,a.q,{mor:a.mor,mis:{k:'hold'},mix:mixOf(a),food:a.food});b.payLv=a.payLv;
   logMsg(`${a.n}分兵 ${menStr(h)}`,'ming');G.sel={k:'army',id:b.id};refresh();
 }
 function doMerge(a){
   const others=G.armies.filter(b=>b!==a&&b.side===1&&b.at===a.at&&b.rout<=0);
-  if(!others.length){toast('此地别无官军');return;}if(!spend(1))return;
+  if(!others.length){toast('此地别无官军');return;}if(!spend(1,'mil'))return;
   for(const b of others){const tot=a.men+b.men;
     a.q=(a.q*a.men+b.q*b.men)/tot;a.mor=(a.mor*a.men+b.mor*b.men)/tot;a.food=((a.food??FOOD_CAP)*a.men+(b.food??FOOD_CAP)*b.men)/tot;a.mix=blendMix(mixOf(a),a.men,mixOf(b),b.men);a.men=tot;
     a.arrears=Math.max(a.arrears,b.arrears);a.owe=(a.owe||0)+(b.owe||0);
@@ -846,7 +845,7 @@ function doMerge(a){
 function doQinzheng(a){
   if(G.emp){toast('圣驾已在军中');return;}
   if(stepsBetween(a.at,KINGS,3)>2){toast('须是京畿附近之军，方可御驾亲征');return;}
-  if(!spend(10))return;
+  if(!spend(10,'mil'))return;
   G.emp={army:a.id,since:G.day};a.mor=Math.min(100,a.mor+25);G.auth=Math.min(100,G.auth+3);facShift('dl',-10);
   logMsg(`天子御驾亲征，驻跸${a.n}`,'ming');toast('御驾亲征');refresh();
 }
@@ -865,5 +864,5 @@ function migrate(){
   warMigrate();powersMigrate();if(typeof fateLoad==='function')fateLoad();if(typeof localMigrate==='function')localMigrate();if(!G.diff)G.diff='normal';
   for(const s of G.cs)if(s.gar0==null)s.gar0=s.gar;
   for(const c of G.chars)if(c.wealth==null)c.wealth=initWealth(c);
-  G.v=3;
+  depthMigrate();G.v=3;
 }

@@ -98,6 +98,7 @@ function modeColor(z){
   if(mapMode==='land')return ramp(1-p.land/80,BAD,GOOD);
   if(mapMode==='gov')return ramp((p.gov-20)/60,BAD,GOOD);
   if(mapMode==='dis')return ramp(1-p.dis/60,BAD,GOOD);
+  if(mapMode==='unr')return ramp(1-(p.unrest||0)/90,BAD,GOOD);
   return null;
 }
 let HIT=[],NORTH_PATH=null;

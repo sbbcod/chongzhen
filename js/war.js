@@ -76,11 +76,11 @@ const yunCost=a=>a.men*1.2*(1+(a.line?a.line.d:0)*.4);
 function doYunliang(id){const a=army(id);if(!a)return;
   if(!a.line){toast('粮道已断，粮车过不去');return;}
   if(a.food>=FOOD_CAP-2){toast('随军粮已满');return;}
-  const c=yunCost(a);if(G.tre<c){toast('太仓银不足');return;}if(!spend(1))return;
+  const c=yunCost(a);if(G.tre<c){toast('太仓银不足');return;}if(!spend(1,'mil'))return;
   G.tre-=c;a.food=Math.min(FOOD_CAP,a.food+30);logMsg(`拨银 ${fmtW(c)} 万两，急运粮草赴${a.n}`,'ming');sfx('send');refresh();}
 function doZhengliang(id){const a=army(id);if(!a)return;
   if(a.zlDay!=null&&G.day-a.zlDay<30){toast(`此地已征过，${30-(G.day-a.zlDay)} 日后再征`);return;}
-  if(!spend(1))return;a.zlDay=G.day;const s=G.cs[a.at],z=CELLS[a.at].zone,p=G.prov[z];
+  if(!spend(1,'mil'))return;a.zlDay=G.day;const s=G.cs[a.at],z=CELLS[a.at].zone,p=G.prov[z];
   if(s.o===1&&p){a.food=Math.min(FOOD_CAP,a.food+20);p.mor=Math.max(0,p.mor-6);p.grain=Math.max(0,p.grain-6);logMsg(`${a.n}就地征粮，${z}百姓怨声载道`,'bad');}
   else if(s.o===0){a.food=Math.min(FOOD_CAP,a.food+6);logMsg(`${a.n}于塞外搜掠，所得无几`,'ming');}
   else{a.food=Math.min(FOOD_CAP,a.food+20);s.sack=Math.max(s.sack||0,4);logMsg(`${a.n}因粮于敌，掠${CELLS[a.at].name}`,'ming');}

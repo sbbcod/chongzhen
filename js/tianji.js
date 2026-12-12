@@ -37,11 +37,11 @@ function warnTraitor(id,how){const c=chById(id);if(!c||!c.defect)return;
   else{if(!spend(3))return;if(c.army!=null){const a=army(c.army);if(a)assignLeader(a,null);}if(c.off)appoint(c.off,null,true);c.st='retired';c.defect=0;logMsg(`夺${c.n}之职，令其归乡`,'ming');}
   refresh();}
 // 己巳之变：提前加固蓟镇
-function fortJizhen(){if(tjDone('jizhen')||G.tre<40||!spend(6))return;G.tre-=40;tj().done.jizhen=1;
+function fortJizhen(){if(tjDone('jizhen')||G.tre<40||!spend(6,'mil'))return;G.tre-=40;tj().done.jizhen=1;
   for(const n of['蓟州','永平'])if(CID[n]!=null){G.cs[CID[n]].fort+=3;G.cs[CID[n]].gar+=1;}
   logMsg('预修蓟镇边墙，增戍蓟州、永平','ming');toast('蓟镇已固');refresh();}
 // 崇祯大旱：提前囤粮
-function stockGrain(){if(tjDone('grain')||G.tre<60||!spend(6))return;G.tre-=60;tj().done.grain=1;
+function stockGrain(){if(tjDone('grain')||G.tre<60||!spend(6,'fin'))return;G.tre-=60;tj().done.grain=1;
   for(const z in G.prov)if(PROV_BASE[z].north)G.prov[z].grain=Math.min(100,G.prov[z].grain+25);
   logMsg('令北方诸省广籴存粮，以备大旱','ming');toast('北方存粮 +25');refresh();}
 // 经略台湾：移饥民垦殖
@@ -85,7 +85,7 @@ function gwLedger(L){if(!G.tj)return;
   if(gwHas('furnace'))L.in['官铁']=3;if(tjDone('taiwan'))L.in['台湾']=3;if(gwHas('ship'))L.in['海贸']=2;}
 
 /* ---------- 雷霆 ---------- */
-function raiseGuard(){if(tjCd('guard')||G.privy<120||!spend(8))return;G.privy-=120;tj().cd.guard=G.day+1800;
+function raiseGuard(){if(tjCd('guard')||G.privy<120||!spend(8,'mil'))return;G.privy-=120;tj().cd.guard=G.day+1800;
   const a=newArmy(1,'天子亲军',KINGS,2,72,{mis:{k:'hold'},mix:{b:.3,q:.25,h:.45}});a.mor=95;
   logMsg('发内帑一百二十万，募天子亲军二万，屯于'+CELLS[KINGS].name,'ming');toast('天子亲军成军');refresh();}
 function purgeGraft(){if(tjCd('purge')||!spend(12))return;tj().cd.purge=G.day+1080;

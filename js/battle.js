@@ -36,7 +36,7 @@ const DOC={hold:{n:'坚壁固守',d:'凭城结阵，不轻出战',tip:'伤亡少
   bold:{n:'激进进攻',d:'主动寻敌，强攻城池',tip:'敌我伤亡都加大；胜则大胜，败则大溃。攻城一律强攻。<br>主抚或老迈之将可能逗留不进。'},
   chase:{n:'穷追猛打',d:'咬住流寇，追出省界',tip:'镇守之军会追出辖省，敌溃后多杀伤。<br>远离城池容易断粮、中伏。'}};
 const docOf=a=>a.doc||'steady';
-function setDoc(id,k){const a=army(id);if(!a||docOf(a)===k)return;if(!spend(2))return;a.doc=k;
+function setDoc(id,k){const a=army(id);if(!a||docOf(a)===k)return;if(!spend(2,'mil'))return;a.doc=k;
   const s=G.cs[a.at].siege;if(s&&s.side===1)s.mode=k==='bold'?'gong':'wei';
   logMsg(`令${a.n}${DOC[k].n}`,'ming');refresh();}
 // 这一仗实际怎么打：方略 + 主将的性子

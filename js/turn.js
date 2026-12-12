@@ -10,7 +10,7 @@ const SEASON_N=m=>m<=3?'春':m<=6?'夏':m<=9?'秋':'冬';
 const turnLabel=()=>`${yearName(G.y)} · ${SEASON_N(G.m)}`;
 function turnInit(){
   G.turn={n:1,phase:'plan',left:0,acts:[],evs:[],battles:[],next:[],docket:[],gl:[],from:{y:G.y,m:G.m},hideAsked:{}};
-  G.energy=apMax();G.gl0=G.cs.filter(s=>s.o===1).length;
+  apRefill();G.gl0=G.cs.filter(s=>s.o===1).length;
   if(typeof intelInit==='function')intelInit();
   const gl=guoli();G.turn.gl.push({n:1,y:G.y,m:G.m,total:gl.total,p:gl});G.turn.glStart=gl;
 }
@@ -46,7 +46,7 @@ let MUST=null;const INFO_ONLY=new Set(['capitalAlarm']);
 function isMust(id){if(!MUST)MUST=new Set([...HISTORY.filter(h=>!h.rep).map(h=>h.id),'capitalSiege','mutiny','fengyangBurn','kongJin']);return MUST.has(id);}
 function finishPlay(){
   const T=G.turn;T.phase='plan';G.paused=true;T.n++;
-  G.health=clamp(G.health+HP_BY_QIN[G.pol.qin],0,100);G.energy=apMax();
+  G.health=clamp(G.health+HP_BY_QIN[G.pol.qin],0,100);apRefill();
   T.docket=T.next;T.next=[];T.hideAsked={};
   const gl=guoli();T.gl.push({n:T.n,y:G.y,m:G.m,total:gl.total,p:gl});
   const news=[];for(const l of G.logs){if(l===T.logMark)break;if(['good','bad','ming'].includes(l.kind)&&news.length<16)news.push(l);}

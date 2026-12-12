@@ -61,6 +61,17 @@ table.led td{padding:2px 4px;border-bottom:1px dotted #d2c19c}table.led td:last-
 table.pt-t th{font-weight:500;color:#7a6a55;font-size:11.5px;text-align:right;padding:3px}table.pt-t th:first-child{text-align:left}
 table.pt-t td{text-align:right;padding:4px 3px;border-bottom:1px dotted #d2c19c}table.pt-t td:first-child{text-align:left}
 table.pt-t tr:hover td{background:#e8dab8;cursor:pointer}
+.tipd{border-bottom:1px dotted #8a6a3a;cursor:help}
+.uw{font-size:12px;color:#8a5a1a;background:#f3e3bf;border-radius:4px;padding:2px 6px;margin:2px 0;cursor:help}.uw.hot{color:#f4ead2;background:#a8322a}
+#r-energy small{display:block;font-size:9.5px;line-height:1;opacity:.85;white-space:nowrap}
+.seg{display:flex;gap:4px;margin-bottom:6px}.seg .on{background:#3a2a1a;color:#f4ead2}
+.rtree{display:flex;gap:14px;overflow-x:auto;padding:2px 0 6px}.rcol{display:flex;flex-direction:column;gap:5px;min-width:118px;position:relative}
+.rcol+.rcol::before{content:'→';position:absolute;left:-12px;top:40%;color:#8a6a3a}.rcol.wide{flex-direction:row;flex-wrap:wrap}
+.rn{border:1px solid #b9a27e;border-radius:5px;padding:4px 7px;font-size:12px;background:#f6ecd8;display:flex;flex-direction:column;min-width:110px}
+.rn.done{background:#dfe6c8;border-color:#7d8f50}.rn.act{background:#f3e3bf;border-color:#b8862e}.rn.lock{opacity:.55}.rn a{color:#8a3a1a;cursor:pointer;text-decoration:underline}
+.chron .cr,.chronEnd .cr{font-size:12.5px;padding:2px 0;border-bottom:1px dashed #d6c6a2}.cr .d{color:#8a6a3a;margin-right:6px}
+.cr .tag{font-size:10.5px;background:#dccfae;padding:0 5px;border-radius:3px;margin-left:5px}.cr .tag.ch{background:#a8322a;color:#f4ead2}
+.chronEnd{text-align:left;max-height:34vh;overflow:auto;margin:10px 0;padding:6px 10px;background:rgba(246,236,216,.6);border-radius:6px}.chronEnd .zan{font-style:italic;margin-top:6px}
 .rcs{display:flex;flex-direction:column;gap:6px}
 .rc{background:#f6ecd8;border:1px solid #b9a27e;border-radius:6px;padding:8px 10px;font-size:12.5px}
 .rc b{font-size:14.5px;font-weight:500;letter-spacing:1px}.rc .mod{color:#185fa5;font-size:11.5px;margin-top:3px}.rc button{margin-top:5px}
@@ -315,25 +326,26 @@ svg.radar text,svg.gline text{font-size:11px;fill:#5a4a2a}svg.gline polyline.now
 <svg width="0" height="0" style="position:absolute"><defs>
 <symbol id="off" viewBox="0 0 60 46"><rect width="60" height="46" fill="#f1e5c8"/><ellipse cx="30" cy="50" rx="25" ry="17" style="fill:var(--robe)"/><path d="M22,36 L30,46 L38,36" fill="#f4ead2" opacity=".6"/><rect x="26" y="31" width="8" height="6" fill="#d9b58c"/><ellipse cx="30" cy="25" rx="9.5" ry="11" fill="#ecd0aa"/><path d="M25.5,24 h3.5 M31,24 h3.5" stroke="#3a2a1a" stroke-width="1.2"/><path d="M27,31 q3,2 6,0" stroke="#8a5a3a" fill="none"/><path d="M24,33 q6,10 12,0" style="fill:var(--beard)"/><rect x="20" y="9" width="20" height="9" rx="2" style="fill:var(--hat)"/><rect x="22.5" y="3" width="15" height="9" rx="4" style="fill:var(--hat)"/><ellipse cx="10" cy="13" rx="10" ry="2.6" style="fill:var(--wing)"/><ellipse cx="50" cy="13" rx="10" ry="2.6" style="fill:var(--wing)"/></symbol>
 </defs></svg>
-<script src="mapdata.js?v=10"></script>
-<script src="js/data.js?v=10"></script>
-<script src="js/sim.js?v=10"></script>
-<script src="js/events.js?v=10"></script>
-<script src="js/art.js?v=10"></script>
-<script src="js/goals.js?v=10"></script>
-<script src="js/war.js?v=10"></script>
-<script src="js/powers.js?v=10"></script>
-<script src="js/memorials.js?v=10"></script>
-<script src="js/feats.js?v=10"></script>
-<script src="js/audio.js?v=10"></script>
-<script src="js/battle.js?v=10"></script>
-<script src="js/edicts.js?v=10"></script>
-<script src="js/fate.js?v=10"></script>
-<script src="js/tianji.js?v=10"></script>
-<script src="js/local.js?v=10"></script>
-<script src="js/intel.js?v=10"></script>
-<script src="js/turn.js?v=10"></script>
-<script src="js/tutorial.js?v=10"></script>
-<script src="js/map.js?v=10"></script>
-<script src="js/ui.js?v=10"></script>
+<script src="mapdata.js?v=11"></script>
+<script src="js/data.js?v=11"></script>
+<script src="js/sim.js?v=11"></script>
+<script src="js/events.js?v=11"></script>
+<script src="js/art.js?v=11"></script>
+<script src="js/goals.js?v=11"></script>
+<script src="js/war.js?v=11"></script>
+<script src="js/powers.js?v=11"></script>
+<script src="js/memorials.js?v=11"></script>
+<script src="js/feats.js?v=11"></script>
+<script src="js/audio.js?v=11"></script>
+<script src="js/battle.js?v=11"></script>
+<script src="js/edicts.js?v=11"></script>
+<script src="js/fate.js?v=11"></script>
+<script src="js/tianji.js?v=11"></script>
+<script src="js/local.js?v=11"></script>
+<script src="js/intel.js?v=11"></script>
+<script src="js/turn.js?v=11"></script>
+<script src="js/depth.js?v=11"></script>
+<script src="js/tutorial.js?v=11"></script>
+<script src="js/map.js?v=11"></script>
+<script src="js/ui.js?v=11"></script>
 </body></html>
