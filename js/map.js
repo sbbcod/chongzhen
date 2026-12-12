@@ -243,7 +243,7 @@ function drawArmies(now){
     if(G.emp&&G.emp.army===a.id)badge('御',x-w/2,'#c8941c');
     else if(a.side===1&&chById(a.lead)?.sword)badge('剑',x-w/2,'#3a2a1a');
     if(a.pend)badge('旨',x+w/2,'#7a2418');
-    else if(a.side===1&&!a.line&&Math.sin(now/200)>0)badge('断',x+w/2,'#a8322a');
+    else if(a.side===1&&a.line===null&&Math.sin(now/200)>0)badge('断',x+w/2,'#a8322a');
     if(selA===a){ctx.strokeStyle='#f3d26b';ctx.lineWidth=px(2);ctx.strokeRect(x-w/2-px(2),y-h/2-px(2),w+px(4),h+px(4));}
     if(cam.s/cam.fit>1.5||selA===a){const nm=a.side===1?a.n:leaderName(a);ctx.font=`${px(10)}px ${FONT}`;ctx.lineWidth=px(3);ctx.strokeStyle='rgba(244,234,210,.92)';
       ctx.strokeText(nm,x,y-h/2-px(7));ctx.fillStyle=S.ink;ctx.fillText(nm,x,y-h/2-px(7));}

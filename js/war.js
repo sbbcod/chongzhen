@@ -55,7 +55,8 @@ function supCap(cell,d){if(d==null)return 0;const z=CELLS[cell].zone,p=G.prov[z]
   if(d===0)return((p?4+p.grain*.08:3)+(CELLS[cell].type==='capital'?2:0)+(GRANARY[CELLS[cell].name]||0))*tun;
   return Math.max(1.5,6-1.5*(d-1))*tun;}
 // 京通仓、南京仓与运河沿线水次仓：漕粮四百万石北上，京师、运河诸城养得起大军
-const GRANARY={京师:14,天津:5,南京:8,东昌:3,兖州:3,徐州:3,淮安:4,扬州:3,通州:5};
+// 关宁粮饷由天津、登莱海运至觉华岛、笔架山，再转宁远、锦州
+const GRANARY={京师:14,天津:5,南京:8,东昌:3,兖州:3,徐州:3,淮安:4,扬州:3,宁远:5,山海关:4,锦州:3,登州:2};
 function supScale(cell,d,men){const c=supCap(cell,d);if(men<=c)return 1;const r=c/men;return d===0?r*r:r;}
 const ownGive=(cell,local,men)=>(local?8:2.5)*supScale(cell,0,men);
 function supplyDrain(a,cell){                // 预估：到了 cell 每日净耗几日粮
@@ -174,7 +175,10 @@ function fieldNote(a,cell){const f=fieldParts(a,cell),out=[];
   if(isRain(cell)&&mixOf(a).h>.1)out.push('梅雨火器难发');else if(f.gun>.2)out.push('火器得力');
   if(f.inf>.1)out.push(r?'步卒据险':'步卒守城');
   return out;}
+// 只算粮道，不吃粮：开局、读档、调兵之后立刻刷新，免得面板上误报「粮道已断」
+function refreshLines(){const HC=hostileCells();for(const a of G.armies)if(a.side===1){const L=supplyLine(a,null,HC);a.line=L?{d:L.d,path:L.path}:null;if(L)a.cut=0;}}
 function lineText(a){
+  if(a.line===undefined)refreshLines();
   if(!a.line)return'<span class="r">粮道已断！只能坐吃随军粮</span>';
   const st=stackAt(a.at),cap=supCap(a.at,a.line.d),crowd=st>cap?` · <span class="y">此地约养得起 ${menStr(cap)}，现聚 ${menStr(st)}</span>`:'',eat=dailyEat(a,a.at);
   if(a.line.d===0){const p=G.prov[CELLS[a.at].zone],g=ownGive(a.at,!p||p.grain>=10,st);

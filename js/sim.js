@@ -87,7 +87,7 @@ function newGame(diff){
   G.jin.main=newArmy(2,'八旗',CID['盛京'],8,85,{lead:'皇太极',mis:{k:'hold'}}).id;
   powersInit();
   for(const t in TRACK)rollOffers(t);
-  G.ledger=computeLedger();goalsInit();
+  G.ledger=computeLedger();goalsInit();refreshLines();
   if(typeof diffApply==='function')diffApply();
   if(typeof localInit==='function')localInit();
   logMsg('天启七年八月，熹宗崩，信王即皇帝位。','sys');
@@ -266,7 +266,7 @@ function regionBonus(a){
 }
 function power(a,atCell,stance,wall){
   let p=a.men*(.4+a.q/100)*(.3+a.mor/100*.7)*(1+(leadJun(a)-5)*.06);
-  if(a.side===2)p*=G.jin.mult;
+  if(a.side===2)p*=G.jin.mult*jinEra().mul;
   if(a.side===3)p*=.5;
   const cell0=atCell??a.at;p*=fieldMul(a,cell0,stance,wall||0);
   if(a.side===1){p*=regionBonus(a);if(has('huoqi'))p*=1.15;if(a.food!=null&&a.food<=0)p*=.7;
@@ -424,6 +424,7 @@ function siegeTick(id){
   if(id===KINGS&&G.fac.xq.op<20)rate*=1.6;           // 勋戚离心：京营有人暗通款曲
   if(id===KINGS&&(G.tre<0||(G.oweTot||0)>120))rate*=1.6;   // 守军欠饷，无心守城
   if(starving)rate*=sg.side===1?1:2.2;
+  if(sg.side===2&&s.fort>=4)rate*=jinEra().siege;   // 天聪初年没有红衣炮，坚城难下
   if(sg.side===1){
     sg.days=(sg.days||0)+1;if(typeof docOf==='function')sg.mode=atk.some(a=>docOf(a)==='bold')?'gong':'wei';
     if(has('hongyi'))rate*=1.5;
@@ -464,6 +465,15 @@ function capture(id,side){
   }
 }
 // 失了一座都城：退保另一座；两座都失、或大军已没又无兵可补，才算亡
+// 后金的几个阶段。天聪初年最弱：辽东大饥、四大贝勒共治、尚无红衣炮、漠南未附。
+// 此后铸炮、收孔有德、得玉玺、称帝，一步步成型（后几步由事件另加战力）
+const JIN_ERAS=[
+  {y:1627,n:'天聪初年',mul:.8,regen:.55,siege:.55,fear:.86,d:'辽东大饥，斗米八两；四大贝勒南面共坐，汗权未固；没有红衣大炮，攻不动坚城；漠南蒙古多未归附。这是打后金最好的几年。'},
+  {y:1629,n:'天聪初年',mul:.85,regen:.8,siege:.6,fear:.82,d:'饥荒渐缓，皇太极开始收拢权柄、绕道蒙古南下。仍无红衣大炮。'},
+  {y:1631,n:'铸炮之后',mul:.93,regen:.9,siege:1,fear:.76,d:'佟养性铸成红衣大炮「天佑助威大将军」，又设汉军炮营。从此后金攻城有炮。'},
+  {y:1633,n:'羽翼渐丰',mul:1,regen:1,siege:1,fear:.7,d:'孔有德、耿仲明带着火炮与水师来降，漠南诸部陆续归附。后金已是一个成型的国家。'},
+];
+function jinEra(){let e=JIN_ERAS[0];for(const x of JIN_ERAS)if(G.y>=x.y)e=x;return e;}
 function jinSeatLost(n){if(G.flags.jinDead)return;
   const held=['盛京','赫图阿拉'].filter(x=>G.cs[CID[x]].o===2),main=army(G.jin.main);
   if(!held.length||((!main||main.men<2)&&G.jin.pool<3))return jinCollapse();
@@ -472,7 +482,7 @@ function jinSeatLost(n){if(G.flags.jinDead)return;
 function jinSeat(){for(const n of['盛京','赫图阿拉','辽阳','开原'])if(G.cs[CID[n]].o===2)return CID[n];return null;}
 // 畏虏如虎：官军凭坚城、用大炮尚可一战，出城野战多一触即溃。练兵、火器、常备兵能慢慢改掉
 function jinFear(cell){const s=G.cs[cell];if(s.o===1&&s.fort>=3)return 1;
-  return Math.min(1,.7+(has('lianbing')?.08:0)+(has('huoqi')?.1:0)+(has('junhu')?.06:0)+(typeof gwHas==='function'&&gwHas('bayonet')?.05:0)+Math.min(.08,(G.stats.jinBeaten||0)*.02));}
+  return Math.min(1,jinEra().fear+(has('lianbing')?.08:0)+(has('huoqi')?.1:0)+(has('junhu')?.06:0)+(typeof gwHas==='function'&&gwHas('bayonet')?.05:0)+Math.min(.08,(G.stats.jinBeaten||0)*.02));}
 // 诸镇总兵互不统属：一地兵马太多路，没有督师节制，各自为战
 function mingCoord(ming,cell){const L=ming.filter(a=>a.side===1);if(L.length<=2)return 1;
   const boss=L.some(a=>{const c=chById(a.lead);return c&&(c.sword||(c.off&&OFF[c.off].g==='督抚'))||(G.emp&&G.emp.army===a.id);});
@@ -569,12 +579,13 @@ function jinMonth(){
   if(G.flags.jinDead)return;
   const yr=G.y-1627;
   const home=CELLS.filter(c=>JIN_HOMEZ.has(c.zone)),held=home.filter(c=>G.cs[c.id].o===2).length/home.length;
-  const mainA=army(G.jin.main),cap0=9+yr*.9,threat=G.armies.some(b=>b.side===1&&JIN_HOMEZ.has(CELLS[b.at].zone));
+  const mainA=army(G.jin.main),E=jinEra(),cap0=yr<4?8+yr*.3:9+yr*.9,threat=G.armies.some(b=>b.side===1&&JIN_HOMEZ.has(CELLS[b.at].zone));
   // 八旗丁口有限；老巢受威胁或大军覆没时，蒙古诸部、汉军援兵来得更快
-  G.jin.pool=Math.min(30,G.jin.pool+(.16+yr*.02)*Math.max(.35,held)*(G.peace?1.3:1)+(threat||!mainA?.4:0));
+  G.jin.pool=Math.min(30,G.jin.pool+(.16+yr*.02)*E.regen*Math.max(.35,held)*(G.peace?1.3:1)+(threat||!mainA?.4*E.regen:0));
+  if(G.jin.era!==E.y){if(G.jin.era!=null&&E.y===1631)logMsg(`${G.jin.name}铸成红衣大炮「天佑助威大将军」——从此攻城有炮`,'bad');G.jin.era=E.y;}
   // 孤军深入：八旗、蒙古游骑昼夜袭扰，官军在关外减员、士气低落
   for(const b of G.armies)if(b.side===1&&JIN_HOMEZ.has(CELLS[b.at].zone)){const own=G.cs[b.at].o===1&&G.cs[b.at].fort>=3;
-    b.men*=own?.995:.985;b.mor=Math.max(5,b.mor-(own?1:5));if(!own&&b.food!=null)b.food=Math.max(0,b.food-5);}
+    const h=E.regen;b.men*=1-(own?.005:.015)*h;b.mor=Math.max(5,b.mor-(own?1:5)*h);if(!own&&b.food!=null)b.food=Math.max(0,b.food-5*h);}   // 天聪初年后金自顾不暇，袭扰也轻
   for(const c of home){const s=G.cs[c.id];if(s.o===2&&!s.siege)s.gar=Math.min(s.gar0,s.gar+.05);}
   const main=army(G.jin.main);
   const cap=cap0;
@@ -886,5 +897,5 @@ function migrate(){
   warMigrate();powersMigrate();if(typeof fateLoad==='function')fateLoad();if(typeof localMigrate==='function')localMigrate();if(!G.diff)G.diff='normal';
   for(const s of G.cs)if(s.gar0==null)s.gar0=s.gar;
   for(const c of G.chars)if(c.wealth==null)c.wealth=initWealth(c);
-  depthMigrate();G.v=3;
+  depthMigrate();refreshLines();G.v=3;
 }

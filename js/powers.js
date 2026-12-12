@@ -331,6 +331,8 @@ function powCard(key,side,title,body,acts){
 function renderSiyi(){
   const D=G.dip;if(!D)return'';
   const C=D.cha,K=D.kor,S=D.sea,T=D.tusi;let h='<p class="hint">大明不止一个敌人，也不止一个邻居。后金之外，蒙古、朝鲜、海上、西南，各有打算。</p>';
+  if(!G.flags.jinDead){const E=jinEra(),f=jinFear(CID['广宁']);h+=powCard('jin',2,`${G.jin.name} · 国势：${E.n}`,`<div class="m">八旗主力 ${menStr(G.armies.filter(a=>a.side===2).reduce((t,a)=>t+a.men,0))} · 后备约 ${menStr(G.jin.pool)} · 战力 ×${(G.jin.mult*E.mul/1.7).toFixed(2)}（相对其全盛）${E.siege<1?' · <span class="g">攻坚城乏力</span>':''}</div>
+    <p>${E.d}</p><div class="m">官军出城与之野战，战力约 ×${f.toFixed(2)}；凭坚城而守不打折扣。</div>`);}
   h+=powCard('cha',4,'察哈尔 · 林丹汗',C.alive?`<div class="kv"><span>好感</span>${bar(C.att,100,tone2(C.att))}<b>${C.att.toFixed(0)}</b></div>
     <div class="m">骑兵 ${menStr(sideMen(4))} · 牧地 ${sideCells(4).length} 处 · 与${G.jin.name}${hostile(2,4)?'<span class="r">交战</span>':'相安'}${C.sub?' · <span class="g">岁给市赏</span>':''}</div>
     <p>漠南蒙古共主，${G.jin.name}的死敌。给市赏就是外援，能拖住${G.jin.name}的侧后；不给，他就自己来宣大抢。</p>`:`<p class="m">崇祯${C.fellY-1627}年败亡，部众归于${G.jin.name}。</p>`,
