@@ -73,6 +73,7 @@ All music, sound, paintings and portraits are public domain, CC0 or CC BY. Files
 | portraits/shi-kefa.jpg | 史可法: Anonymous 17th-c. painted portrait (Bonhams); crop (cropped) | https://commons.wikimedia.org/wiki/File:史可法像.jpg | PD (PD-Art, PD-old-100) |
 | portraits/hong-taiji.jpg | 皇太极 Hong Taiji: Official Qing court portrait (Palace Museum); crop (cropped) | https://commons.wikimedia.org/wiki/File:清_佚名_《清太宗崇德皇帝朝服像》.jpg | PD (PD-Art, PD-old-100) |
 | portraits/nurhaci.jpg | 努尔哈赤 Nurhaci: Official Qing court portrait (Palace Museum); crop (cropped) | https://commons.wikimedia.org/wiki/File:清_佚名_《清太祖天命皇帝朝服像》.jpg | PD (PD-Art, PD-China) |
+| portraits/chongzhen.jpg | 崇祯帝 朱由检: Qing-dynasty woodblock illustration (绣像) compiled by 松排山人, reproduced in 《古本小說集成》; no court portrait of him survives. Bust crop, tinted to parchment (cropped, re-encoded) | https://commons.wikimedia.org/wiki/File:崇禎帝.jpg | PD (Public domain) |
 | portraits/sun-chuanting.jpg | 孙传庭: Republican-era (1910s) memorial portrait; low-quality photo. PD claim is "PD-old-70-expired" (anonymous). Slightly less certain than the rest (cropped) | https://commons.wikimedia.org/wiki/File:孙传庭.jpg | PD (PD-old-70-expired) |
 | portraits/wu-sangui.jpg | 吴三桂: 18th-c. Qing painted portrait (Palace Museum archive); source only 283 px wide, crop is 203x270 (cropped) | https://commons.wikimedia.org/wiki/File:Wu_Sangui.jpg | PD (PD-old) |
 | portraits/qin-liangyu.jpg | 秦良玉: 19th-c. painting by Ye Yanlan (叶衍兰), idealised; crop (cropped) | https://commons.wikimedia.org/wiki/File:秦良玉.jpg | PD (PD-Art, PD-old-70) |
