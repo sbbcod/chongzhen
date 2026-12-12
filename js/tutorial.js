@@ -30,19 +30,19 @@ const TUT_STEPS=[
   {t:'民心图',el:'#modes',
    x:()=>`<b>越红越糟，越淡越好。</b>陕西已经红了——大旱，饥民遍地，流寇就从这里起来。存粮、灾荒、吏治、兼并也是同样的看法。<br><b>点「疆域」</b>回到势力图。`,wait:()=>mapMode==='pol'},
   {t:'军旗',rect:()=>armyRect(tutFoe()),enter(){const f=tutFoe();if(f)focusCell(f.at,2.2);},
-   x:()=>`地图上的小旗是军队，数字是兵力。<b>红旗是官军</b>，<b>黄褐色旗是流寇</b>。<br>敌军只显示<b>探子报来的约数</b>（「~」表示估计）；颜色发淡的是旧消息，人可能早走了。<br>延安刚冒出一股流寇。`,next:1},
+   x:()=>`地图上的小旗是军队，数字是兵力。<b>红旗是官军</b>，<b>黄褐色旗是流寇</b>。<br>敌军只显示<b>探子报来的约数</b>（「~」表示估计）；颜色发淡的是旧消息，人可能早走了。<br>同州（澄城一带）刚冒出一股流寇。`,next:1},
   {t:'选中军团',rect:()=>armyRect(tutArmy()),enter(){const a=tutArmy();if(a)focusCell(a.at,2.2);},
    x:()=>`这是驻守陕西的<b>三边兵</b>。<b>左键点它的军旗</b>选中。`,wait:()=>{const a=tutArmy();return a&&G.sel&&G.sel.k==='army'&&G.sel.id===a.id;}},
   {t:'方略：仗由主将打',el:'#selcard',
    x:()=>`右下是军团卡：兵力、士气、粮草、主将。<br>你<b>管不到阵前</b>，只能定「方略」——坚壁固守、稳扎稳打、激进进攻、穷追猛打——仗由主将按方略、凭本事去打。只有御驾亲征时才能亲自指挥。<br><b>点「激进进攻」。</b>`,
    wait:()=>{const a=tutArmy();return a&&docOf(a)==='bold';}},
   {t:'进攻',rect:()=>{const f=tutFoe();return f?cellRect(seenOf(f)?.at??f.at):null;},
-   x:()=>`现在<b>右键点击流寇所在的延安</b>（触屏：直接点那里）。花 1 点行动点。旨意要走驿路送到军前，几天后军团才会出发。<br>右键空地是调动，右键敌军是进剿，右键敌城是攻城。`,
+   x:()=>`现在<b>右键点击流寇所在的同州</b>（触屏：直接点那里）。花 1 点行动点。旨意要走驿路送到军前，几天后军团才会出发。<br>右键空地是调动，右键敌军是进剿，右键敌城是攻城。`,
    wait:()=>{const a=tutArmy(),f=tutFoe();return!a||!f||a.mis.k==='hunt'||a.path.length>0||a.at===f.at||!!a.pend;}},
   {t:'省份与巡抚',rect:()=>cellRect(CID['西安']),
    x:()=>`再看地方。<b>左键点陕西的任意一府</b>（比如西安），看省情。`,wait:()=>G.sel&&G.sel.k==='prov'&&G.sel.z==='陕西'},
   {t:'定方针',el:'#selcard',
-   x:()=>`每省一位<b>巡抚</b>。你只定<b>方针</b>（剿、抚、赈；加征、照常、蠲免），办成几分看巡抚的本事和操守——贪官会截留赈银。<br>陕西大旱，<b>点「赈济为先」。</b>`,
+   x:()=>`每省设<b>巡抚</b>（此处简为一员）。你只定<b>方针</b>（剿、抚、赈；加征、照常、蠲免），办成几分看巡抚的本事和操守——贪官会截留赈银。<br>陕西大旱，<b>点「赈济为先」。</b>`,
    wait:()=>fzOf('陕西').pol==='zhen'},
   {t:'各部',el:'#tabs',
    x:()=>`左边是朝廷各部：<b>朝廷</b>任免大臣、<b>诏令</b>下旨、<b>国库</b>看收支、<b>改革</b>、<b>军务</b>、<b>天下</b>各省、<b>四夷</b>邻国……以后慢慢看。`,next:1},
@@ -51,7 +51,7 @@ const TUT_STEPS=[
   {t:'结束本季',el:'#b-end',
    x:()=>`事办完了，<b>点「结束本季」</b>（或按空格）。地图会推演九十天：军队自己走、自己打，灾荒、民变照常发生。这期间你插不上手。`,wait:()=>G.turn.phase==='play'},
   {t:'推演中……',el:'#playbar',
-   x:()=>`看地图：三边兵正在去延安的路上。远方的军报要走驿路，会<b>晚到</b>——有时下一季才知道胜负，败将还会谎报大捷。`,wait:()=>G.turn.phase==='plan'},
+   x:()=>`看地图：三边兵正在去同州的路上。远方的军报要走驿路，会<b>晚到</b>——有时下一季才知道胜负，败将还会谎报大捷。`,wait:()=>G.turn.phase==='plan'},
   {t:'邸报',el:'#sheet',skip:()=>!modalOpen(),
    x:()=>`每季开头是<b>邸报</b>：国势涨落、你的诏令办成了几分、送到的军报、在途之事，最下面是<b>御案</b>上待批的奏疏。<br>标红的大事必须批完才能结束下一季；寻常奏疏可批、可交部议拖一季、可留中不发。`,next:1},
   {t:'教学完成',big:1,
@@ -62,8 +62,8 @@ const TUT_STEPS=[
 function startTutorial(){
   newGame('easy');G.tut={i:0};
   $('#title').classList.add('off');
-  // 教学用的一股流寇：延安，兵少，三边兵可胜
-  const f=spawnRebel(CID['延安'],1.2,'王二');f.seen={at:f.at,men:f.men,day:G.day};G.tut.foe=f.id;
+  // 教学用的一股流寇：王二起于澄城（属西安府，此处为同州），兵少，三边兵可胜
+  const f=spawnRebel(CID['同州'],1.2,'王二');f.seen={at:f.at,men:f.men,day:G.day};G.tut.foe=f.id;
   const a=tutArmy();if(a){a.men=Math.max(a.men,6);a.mor=Math.max(a.mor,70);}
   startPlay(true);setMode('pol');
   if(!$('#tut')){const d=document.createElement('div');d.id='tut';d.innerHTML='<div class="hole"></div><div class="card"></div>';document.body.appendChild(d);}

@@ -60,6 +60,8 @@ const dateStr=()=>`${yearName(G.y)} · ${MONTHS[G.m-1]}`;
 const fmtW=v=>(Math.abs(v)>=10?v.toFixed(0):v.toFixed(1));
 const menStr=m=>m>=.95?`${m.toFixed(m>=10?0:1)}万`:`${Math.round(m*10)}千`;
 
+// 天聪八年（1634）改沈阳为盛京、赫图阿拉为兴京；之前用旧名
+function cellEraNames(){if(!G)return;const n=G.y>=1634;CELLS[CID['盛京']].name=n?'盛京':'沈阳';CELLS[CID['赫图阿拉']].name=n?'兴京':'赫图阿拉';}
 function newGame(diff){
   KINGS=CID['京师'];
   G={v:2,diff:diff||'normal',day:0,y:1627,m:10,d:1,speed:2,paused:true,over:null,started:false,
@@ -73,10 +75,11 @@ function newGame(diff){
   for(const z of MING_Z){const B=PROV_BASE[z];
     G.prov[z]={pop:B.pop,mor:B.mor,grain:B.grain,dis:z==='陕西'?35:B.north?12:0,land:38+Math.round(rnd()*12),gov:42,exempt:0,unrest:0};}
   G.cs=CELLS.map(c=>{
-    const fort=c.name==='京师'?10:c.name==='南京'?7:c.name==='盛京'?8:c.type==='outpost'?5:c.wall?4:c.type==='capital'?4:1;
-    const gar=c.name==='京师'?1.5:c.name==='山海关'?2.5:c.name==='宁远'?2:c.name==='锦州'?1.5:c.name==='盛京'?4:c.name==='赫图阿拉'?2:c.name==='辽阳'?1.5:c.name==='汉城'?1.2:c.type==='capital'?1:c.type==='outpost'?.8:c.wall?.5:c.owner0===2||c.owner0===5?.6:.2;
+    const fort=c.name==='京师'?10:c.name==='南京'?7:c.id===CID['盛京']?8:c.type==='outpost'?5:c.wall?4:c.type==='capital'?4:1;
+    const gar=c.name==='京师'?1.5:c.name==='山海关'?2.5:c.name==='宁远'?2:c.name==='锦州'?1.5:c.id===CID['盛京']?4:c.id===CID['赫图阿拉']?2:c.name==='辽阳'?1.5:c.name==='汉城'?1.2:c.type==='capital'?1:c.type==='outpost'?.8:c.wall?.5:c.owner0===2||c.owner0===5?.6:.2;
     return{o:c.owner0,fort,gar,gar0:gar,sack:0,siege:null,rt:0};
   });
+  if(CID['敖汉']!=null)G.cs[CID['敖汉']].o=2;   // 敖汉、奈曼天聪元年已附后金
   G.chars=CHARS.map((c,i)=>({...c,traits:c.traits.slice(),id:i,st:c.avail<=1627?'idle':'unborn',off:null,army:null,loy:c.loy,
     dies:c.nat??Math.max(1631+Math.floor(rnd()*8),c.born+62+Math.floor(rnd()*14)-(c.traits.includes('老迈')?8:0))}));
   for(const c of G.chars)c.wealth=initWealth(c);
@@ -87,7 +90,7 @@ function newGame(diff){
   G.jin.main=newArmy(2,'八旗',CID['盛京'],8,85,{lead:'皇太极',mis:{k:'hold'}}).id;
   powersInit();
   for(const t in TRACK)rollOffers(t);
-  G.ledger=computeLedger();goalsInit();refreshLines();
+  G.ledger=computeLedger();goalsInit();refreshLines();cellEraNames();
   if(typeof diffApply==='function')diffApply();
   if(typeof localInit==='function')localInit();
   logMsg('天启七年八月，熹宗崩，信王即皇帝位。','sys');
@@ -442,7 +445,7 @@ function capture(id,side){
       logMsg(`官军攻克${c.name}`,'good');toast(`克复 ${c.name}`);}
     else if(prev===1||prev===3)logMsg(`官军收复${c.name}`,'good');else logMsg(`官军攻取${SIDE[prev].n}${c.name}`,'ming');
     powersOnCapture(id,1,prev);
-    if(c.name==='盛京'||c.name==='赫图阿拉')jinSeatLost(c.name);return;}
+    if(id===CID['盛京']||id===CID['赫图阿拉'])jinSeatLost(c.name);return;}
   if(id===KINGS){s.o=side;return gameOver('fall',side);}
   if(c.name==='京师'){G.auth=Math.max(0,G.auth-10);logMsg(`京师陷于${SIDE[side].n}，北方已非我有`,'bad');toast('京师陷落');if(typeof northLost==='function')northLost(side);}
   if(c.zone==='北直隶'&&prev===1)G.stats.bzLost=(G.stats.bzLost||0)+1;
@@ -590,7 +593,7 @@ function jinMonth(){
   const main=army(G.jin.main);
   const cap=cap0;
   if(main){const add=Math.min(G.jin.pool,Math.max(0,cap-main.men));main.men+=add;G.jin.pool-=add;main.mor=Math.min(100,main.mor+10);main.q=Math.min(90,main.q+1);}
-  else if(G.jin.pool>=2&&jinSeat()!=null){const c=jinSeat();const m=newArmy(2,'八旗',c,Math.min(G.jin.pool,6),80,{lead:pick(JIN_LEADERS),mis:{k:'hold'}});G.jin.main=m.id;G.jin.pool-=m.men;}
+  else if(G.jin.pool>=2&&jinSeat()!=null){const c=jinSeat();const m=newArmy(2,'八旗',c,Math.min(G.jin.pool,6),80,{lead:jinLeader(),mis:{k:'hold'}});G.jin.main=m.id;G.jin.pool-=m.men;}
   // 攻辽西
   const mm=army(G.jin.main);
   if(mm&&mm.mis.k==='hold'&&!mm.path.length&&!G.peace&&rnd()<.25){
@@ -607,7 +610,7 @@ function jinMonth(){
 function jinRaid(targetName,men,days,leader){
   if(G.flags.jinDead||G.peace)return null;
   const from=G.cs[CID['喀喇沁']].o!==1?CID['喀喇沁']:CID['敖汉'];
-  const a=newArmy(2,'八旗入塞',from,men,85,{lead:leader||pick(JIN_LEADERS),mis:{k:'raid'},raid:{target:CID[targetName],until:G.day+days,men0:men}});
+  const a=newArmy(2,'八旗入塞',from,men,85,{lead:leader||jinLeader(),mis:{k:'raid'},raid:{target:CID[targetName],until:G.day+days,men0:men}});
   G.jin.lastRaid=G.day;G.jin.pool=Math.max(0,G.jin.pool-men*.3);orderMove(a,CID[targetName],a.mis);
   logMsg(`${G.jin.name}${a.lead}率${menStr(men)}自${CELLS[from].name}入塞！`,'bad');
   return a;
@@ -616,7 +619,9 @@ const isGone=n=>!!(G.gone&&G.gone.includes(n));
 function chuang(){if(!isGone('李自成'))return'李自成';const k=G.armies.filter(a=>a.side===3&&!isGone(a.n)).sort((a,b)=>b.men-a.men)[0];return k?k.n:'罗汝才';}
 function spawnRebel(cellId,men,name){
   let nm=name&&!isGone(name)?name:null;
-  for(let i=0;!nm&&i<REBEL_NAMES.length*2;i++){const c=REBEL_NAMES[G.rebelIdx++%REBEL_NAMES.length];if(!isGone(c))nm=c;}
+  const busy=n=>G.armies.some(a=>a.side===3&&a.n===n);   // 同一人不能同时领两股
+  if(nm&&busy(nm)&&!name)nm=null;
+  for(let i=0;!nm&&i<REBEL_NAMES.length;i++){const c=REBEL_NAMES[G.rebelIdx++%REBEL_NAMES.length];if(!isGone(c)&&!busy(c))nm=c;}
   nm=nm||'无名寇';
   const a=newArmy(3,nm,cellId,men,25,{lead:nm,mis:{k:'roam'},mor:80});
   if(G.cs[cellId].o===1){G.cs[cellId].o=3;G.cs[cellId].sack=6;}
@@ -759,6 +764,7 @@ function emperorMonth(){
   if(G.health<=0)gameOver('sick');
 }
 function yearTick(){
+  cellEraNames();if(G.y===1634&&!G.flags.shengjing){G.flags.shengjing=1;logMsg(`${G.jin.name}改沈阳为盛京、赫图阿拉为兴京`,'dim');}
   if(typeof korTribute==='function')korTribute();
   if(typeof localYear==='function')localYear();
   for(const c of G.chars)if(c.st==='unborn'&&c.avail<=G.y){c.st='idle';if(c.kind==='将'||c.zheng>=6||c.cai>=7)logMsg(`${c.n}可堪任用`,'dim');}
@@ -897,5 +903,5 @@ function migrate(){
   warMigrate();powersMigrate();if(typeof fateLoad==='function')fateLoad();if(typeof localMigrate==='function')localMigrate();if(!G.diff)G.diff='normal';
   for(const s of G.cs)if(s.gar0==null)s.gar0=s.gar;
   for(const c of G.chars)if(c.wealth==null)c.wealth=initWealth(c);
-  depthMigrate();refreshLines();G.v=3;
+  depthMigrate();refreshLines();cellEraNames();G.v=3;
 }

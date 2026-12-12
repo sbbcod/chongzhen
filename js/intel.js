@@ -60,7 +60,7 @@ Object.assign(EV,{
       {t:'不了了之',d:'皇威 −4 · 以后虚报更多',fx(){G.auth-=4;G.flags.fakeOk=(G.flags.fakeOk||0)+1;}},
     ];}},
   hideOut:{kick:'民变 · 密奏',title:'瞒报灾情',who:'@yushi',
-    text:c=>{const t=chById(c.c);return`${c.z}饥民揭竿而起。可${c.z}巡抚${t?t.n:''}的奏报里，一直写的是「岁稔民安」。<br>御史说，他把赈银报了个干净，粮仓里却是空的。`;},
+    text:c=>{const t=chById(c.c);return`${c.z}饥民揭竿而起。可${typeof xfT==='function'?xfT(c.z):c.z+'巡抚'}${t?t.n:''}的奏报里，一直写的是「岁稔民安」。<br>御史说，他把赈银报了个干净，粮仓里却是空的。`;},
     opts:c=>{const t=chById(c.c);if(!t)return[{t:'知道了',d:'',fx(){}}];return[
       {t:'革职拿问，抄没家产',d:`太仓 +${Math.round(t.wealth*.6||15)} · ${c.z}民心 +5 · 皇威 +2`,fx(){G.tre+=Math.round(t.wealth*.6||15);t.wealth=0;setXunfu(c.z,null,true);t.st='jail';G.prov[c.z].mor+=5;G.auth+=2;}},
       {t:'降职留任',d:`${t.n}忠诚 −8`,fx(){t.loy-=8;}},

@@ -11,9 +11,9 @@ const yr=y=>yearName(y).replace('崇祯','');
 /* ---------- 先知 ---------- */
 // 李自成 / 张献忠：在他们成为流寇之前处置
 const ROGUES={
-  li:{n:'李自成',y1:1633,where:'陕西米脂，银川驿卒',
+  li:{n:'李自成',y1:1629,where:'陕西米脂，银川驿卒',
     stats:[2,2,8,7],born:1606,traits:['骁勇','拥兵'],note:'穿越者提前召入京营的驿卒。史载：闯王，攻破北京'},
-  zhang:{n:'张献忠',y1:1633,where:'延绥镇军中，犯军法当斩',
+  zhang:{n:'张献忠',y1:1630,where:'延绥镇军中，犯军法当斩',
     stats:[1,2,8,5],born:1606,traits:['骁勇','残暴'],note:'穿越者从刀下救出的边兵。史载：八大王，据四川'},
 };
 const rogueFree=k=>{const R=ROGUES[k];return!G.armies.some(a=>a.side===3&&a.n===R.n)&&!tjDone(k)&&G.y<=R.y1;};
@@ -58,7 +58,7 @@ const GEWU={
   soap:{n:'香皂与白糖',cost:20,mo:6,d:'宫中作坊专卖 · 内帑每月 +2',mod:'现代知识：皂化反应与脱色制糖'},
   ledger:{n:'复式记账',cost:25,mo:8,d:'户部改账法，贪墨难藏 · 政令到位率 +6%',mod:'现代知识：借贷记账法'},
   cement:{n:'水泥',cost:40,mo:10,d:'石灰黏土烧制，城墙一夜加厚 · 大明所有城池城防 +1',mod:'现代知识：硅酸盐水泥'},
-  gazette:{n:'邸报刊印',cost:20,mo:6,d:'朝廷自办报纸，天下皆知圣意 · 各省民心 +4 · 猜忌 −5 · 东林好感 −5',mod:'现代知识：舆论'},
+  gazette:{n:'邸报刊印',cost:20,mo:6,d:'邸报广为刊印，下达州县，天下皆知圣意 · 各省民心 +4 · 猜忌 −5 · 东林好感 −5',mod:'现代知识：舆论'},
   bayonet:{n:'定装弹与刺刀',cost:50,mo:12,d:'纸壳定装弹药、铳上安刺刀，火器兵可以白刃 · 官军野战 +8%',mod:'现代知识：线列步兵'},
   scope:{n:'千里镜',cost:15,mo:4,d:'将领人手一具望远镜 · 官军野战 +3%',mod:'现代知识：开普勒望远镜'},
   furnace:{n:'高炉炼铁',cost:40,mo:12,d:'焦炭高炉，官铁量产 · 太仓每月 +3',mod:'现代知识：焦炭炼铁'},
@@ -127,12 +127,12 @@ function renderTianji(){
     h+=tjCard('#7a1a10',`${R.n}`,`<p>${st==='hire'?`已召入京，现为${stName(G.chars.find(c=>c.rogue===k))||'将'}。亏待他，他会带兵跑。`:st==='kill'?'已遣缇骑处置。':
       rogueFree(k)?`此刻他还只是${R.where}。崇祯${yr(R.y1)}之前，你可以先下手。`:G.y>R.y1?'他已成气候，或已不知所踪。':'他已在军中/寇中。'}</p>`,
       rogueFree(k)?`<button class="sm gold" onclick="rogueHire('${k}')">召入京营（精力 8）</button><button class="sm" onclick="rogueKill('${k}')">密令缇骑诛之（精力 8 · 七成把握）</button>`:'');}
-  h+=tjCard('#2f6a5a','按图索骥',`<p>你记得这些名字：孙传庭、卢象升、史可法……他们此刻或在乡、或未入仕。一次把未来十年的人才全找来。</p>`,
+  h+=tjCard('#2f6a5a','按图索骥',`<p>你记得这些名字：孙传庭、卢象升、史可法……他们此刻或沉沦下僚、或在乡、或未入仕。一次把未来十年的人才全找来。</p>`,
     tjDone('talent')?'<span class="m">已访遍天下</span>':`<button class="sm gold" onclick="seekTalent()">遍访（精力 12）</button>`);
   const tr=G.chars.filter(c=>c.defect&&!['dead','defected','unborn'].includes(c.st));
-  h+=tjCard('#26343e','降将名录',`<p>史书上，这些人最后降了清。现在他们还忠心耿耿——至少看起来是。</p>`+
+  h+=tjCard('#26343e','降将名录',`<p>史书上，这些人最后降了后金或清。现在他们还忠心耿耿——至少看起来是。</p>`+
     (tr.length?tr.map(c=>`<div class="kv"><span>${c.n}</span><span class="m">${stName(c)} · 忠诚 ${c.loy.toFixed(0)}</span></div><div class="btns"><button class="sm" onclick="warnTraitor(${c.id},'en')">厚恩结纳（内帑 25）</button><button class="sm" onclick="warnTraitor(${c.id},'out')">夺职归乡</button></div>`).join(''):'<p class="m">名录上的人都已处置。</p>'),'');
-  if(G.y*12+G.m<1629*12+11&&!tjDone('jizhen'))h+=tjCard('#5a4630','己巳之变',`<p>崇祯二年冬，皇太极会绕开宁锦，从喜峰口破长城，直扑京师。蓟镇的边墙年久失修。</p>`,`<button class="sm gold" onclick="fortJizhen()">预修蓟镇（太仓 40 · 精力 6）</button>`);
+  if(G.y*12+G.m<1629*12+10&&!tjDone('jizhen'))h+=tjCard('#5a4630','己巳之变',`<p>崇祯二年冬，皇太极会绕开宁锦，从龙井关、大安口破长城，陷遵化，直扑京师。蓟镇的边墙年久失修。</p>`,`<button class="sm gold" onclick="fortJizhen()">预修蓟镇（太仓 40 · 精力 6）</button>`);
   if(G.y<1637&&!tjDone('grain'))h+=tjCard('#8a6a22','崇祯大旱',`<p>崇祯十年起，北方会连旱七年，蝗灾随之。人相食，然后人人从贼。现在囤粮还来得及。</p>`,`<button class="sm gold" ${G.tre<60?'disabled':''} onclick="stockGrain()">北方诸省广籴存粮（太仓 60 · 精力 6）</button>`);
   h+=tjCard('#8a5a22','后世之法',`<p>改革页每次只给你三个选项？你知道所有的办法。</p>`,G.flags.allRef?'<span class="m">改革已可任选</span>':`<button class="sm gold" onclick="allReforms()">改革任选（精力 10）</button>`);
 

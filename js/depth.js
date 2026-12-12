@@ -61,7 +61,7 @@ function laterMonth(){if(!G.later)return;
 function hookOpt(evId,prefix,fn){const E=EV[evId];if(!E)return;const o=E.opts;
   E.opts=c=>{const r=o(c);for(const x of r)if(x.t&&x.t.startsWith(prefix)){const f=x.fx;x.fx=function(){const v=f.apply(this,arguments);fn(c);return v;};}return r;};}
 hookOpt('wei','暂且留用',()=>later('weiBack',900+Math.floor(rnd()*300),{},'魏忠贤仍提督东厂，阉党余孽未散。'));
-hookOpt('fanjian','下狱论罪',()=>later('zuFlee',60,{},'袁崇焕下狱，关宁诸将人人自危。'));
+hookOpt('fanjian','下狱论罪',()=>later('zuFlee',5,{},'袁崇焕下狱，关宁诸将人人自危。'));
 hookOpt('fanjian','朕知此乃反间',()=>later('yuanGrateful',120,{},'袁崇焕感激涕零，誓死报效。'));
 hookOpt('caiyi','准奏',()=>later('yizu',420,{},'裁下的驿卒，没了饭碗。'));
 hookOpt('jiaoxiang','准',()=>later('jiaoBite',540,{},'剿饷摊到了中原州县。'));
@@ -82,7 +82,7 @@ Object.assign(EV,{
     opts:()=>{const y=ch('袁崇焕');return[
       y&&y.st==='jail'?{t:'命袁崇焕狱中手书召回',d:'关宁军士气 +20 · 祖大寿忠诚 +10 · 袁崇焕仍在狱中',note:'史载如此',fx(){const a=ARMY('关宁军');if(a)a.mor+=20;const z=ch('祖大寿');if(z)z.loy+=10;}}:null,
       {t:'赦出袁崇焕 · 复其督师',d:'袁崇焕出狱 · 关宁军士气 +30 · 浙党好感 −15 · 皇威 −5',mod:'改变历史',fx(){const y=ch('袁崇焕');if(y)y.st='idle';const a=ARMY('关宁军');if(a)a.mor+=30;facShift('zd',-15);G.auth-=5;}},
-      {t:'遣孙承宗出镇抚慰',d:'关宁军士气 +10 · 行动点 −3',fx(){const a=ARMY('关宁军');if(a)a.mor+=10;G.energy-=3;}},
+      {t:'遣孙承宗出镇抚慰',d:'关宁军士气 +10 · 行动点 −3',note:'史载如此',fx(){const a=ARMY('关宁军');if(a)a.mor+=10;G.energy-=3;}},
       {t:'不予理会',d:'关宁军士气 −20 · 祖大寿忠诚 −15',fx(){const a=ARMY('关宁军');if(a)a.mor-=20;const z=ch('祖大寿');if(z)z.loy-=15;}},
     ].filter(Boolean);}},
   yuanGrateful:{kick:'辽东',title:'督师感激',can:()=>{const y=ch('袁崇焕');return y&&y.st!=='dead'&&y.st!=='jail';},
