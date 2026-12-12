@@ -110,6 +110,7 @@ function fightNotes(F,S){const N=[],cell=F.cell,r=RUG[cell];
   if(isRain(cell)&&mm.h>.1)N.push(['r','梅雨连绵，火器难发']);
   else if(mm.h>.12&&(st==='hold'||defCity(S.ming[0]||{side:1},cell)))N.push(['g',`火器成阵${fm.q>.3?'，敌骑冲不动':''}`]);
   if(G.cs[cell].o===1&&G.cs[cell].fort>=3)N.push(['g',`凭城而战（城防 ${G.cs[cell].fort}）`]);
+  {const k=mingCoord(S.ming,cell);if(k<1)N.push(['r',`${S.ming.filter(a=>a.side===1).length} 路兵马同处一地，诸将互不统属（战力 ×${k.toFixed(2)}）· 派持尚方剑者或督抚领兵可改善`]);}
   if(S.foe.some(a=>a.side===2)){const f=jinFear(cell);if(f<1)N.push(['r',`出城野战，官军畏虏如虎（战力 ×${f.toFixed(2)}）· 练兵、火器、常备兵可渐渐改掉`]);}
   const starv=S.ming.filter(a=>a.food<=0),cut=S.ming.filter(a=>!a.line),owe=S.ming.filter(a=>a.arrears>0);
   if(starv.length)N.push(['r','我军断粮，战力 −30%']);else if(cut.length)N.push(['r',`粮道被断，余粮 ${Math.floor(Math.min(...cut.map(a=>a.food)))} 日`]);

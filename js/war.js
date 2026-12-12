@@ -49,23 +49,37 @@ function supplyLine(a,from,HC){
 }
 const lineGive=d=>d==null?0:d===0?8:Math.max(0,1.1-.18*(d-1))*(has('tuntian')?1.15:1);
 const dailyEat=(a,cell)=>(season()==='冬'&&isNorthZ(CELLS[cell].zone)?1.25:1);
+// 一地养得起多少兵：本境看存粮与屯田，粮道越长越少。萨尔浒、松锦，明军都栽在粮秣转输上
+function stackAt(cell,but){let n=0;for(const b of G.armies)if(b.side===1&&b.at===cell&&b.rout<=0&&b!==but)n+=b.men;return n;}
+function supCap(cell,d){if(d==null)return 0;const z=CELLS[cell].zone,p=G.prov[z],tun=has('tuntian')&&FRONTIER.has(z)?1.25:1;
+  if(d===0)return((p?4+p.grain*.08:3)+(CELLS[cell].type==='capital'?2:0)+(GRANARY[CELLS[cell].name]||0))*tun;
+  return Math.max(1.5,6-1.5*(d-1))*tun;}
+// 京通仓、南京仓与运河沿线水次仓：漕粮四百万石北上，京师、运河诸城养得起大军
+const GRANARY={京师:14,天津:5,南京:8,东昌:3,兖州:3,徐州:3,淮安:4,扬州:3,通州:5};
+function supScale(cell,d,men){const c=supCap(cell,d);if(men<=c)return 1;const r=c/men;return d===0?r*r:r;}
+const ownGive=(cell,local,men)=>(local?8:2.5)*supScale(cell,0,men);
 function supplyDrain(a,cell){                // 预估：到了 cell 每日净耗几日粮
-  const d=mingDist()[cell];if(G.cs[cell].o===1)return 0;
-  return Math.max(0,dailyEat(a,cell)-lineGive(d>6?null:d));
+  const d0=mingDist()[cell],d=G.cs[cell].o===1?0:d0>6?null:d0,men=stackAt(cell,a)+a.men,p=G.prov[CELLS[cell].zone];
+  const give=d===0?ownGive(cell,!p||p.grain>=10,men):d==null?0:lineGive(d)*supScale(cell,d,men);
+  return Math.max(0,dailyEat(a,cell)-give);
 }
 function supplyTick(){
-  const HC=hostileCells();
+  const HC=hostileCells(),ST={};for(const b of G.armies)if(b.side===1&&b.rout<=0)ST[b.at]=(ST[b.at]||0)+b.men;
   for(const a of G.armies){if(a.side!==1)continue;if(a.food==null)a.food=FOOD_CAP;
     const L=supplyLine(a,null,HC);a.line=L?{d:L.d,path:L.path}:null;
     const s=G.cs[a.at],z=CELLS[a.at].zone,p=G.prov[z],eat=dailyEat(a,a.at);
-    if(L&&L.d===0){const local=!p||p.grain>=10;if(s.o!==1&&a.food<FOOD_CAP&&!a.allyFed){a.allyFed=1;logMsg(`${a.n}在${SIDE[s.o].n}境内就食`,'dim');}a.food=Math.min(FOOD_CAP,a.food-eat+(local?8:2.5));if(p)p.grain=Math.max(0,p.grain-a.men*.003);}
-    else{let got=L?lineGive(L.d):0;
+    const st=ST[a.at]||a.men,sc=L?supScale(a.at,L.d,st):1;
+    if(st>supCap(a.at,L?L.d:0)*1.2&&!a.crowd&&!G.armies.some(b=>b!==a&&b.side===1&&b.at===a.at&&b.crowd)){a.crowd=1;logMsg(`${CELLS[a.at].name}聚兵 ${menStr(st)}，粮秣转输不继（此地约养得起 ${menStr(supCap(a.at,L.d))}）`,'bad');}else if(sc<.999)a.crowd=1;else a.crowd=0;
+    if(L&&L.d===0){const local=!p||p.grain>=10;if(s.o!==1&&a.food<FOOD_CAP&&!a.allyFed){a.allyFed=1;logMsg(`${a.n}在${SIDE[s.o].n}境内就食`,'dim');}a.food=Math.min(FOOD_CAP,a.food-eat+ownGive(a.at,local,st));if(p)p.grain=Math.max(0,p.grain-a.men*.003);}
+    else{let got=L?lineGive(L.d)*sc:0;
       if(s.o!==1&&s.o!==0&&!(s.sack>0))got+=.25;            // 因粮于敌
       a.food=Math.min(FOOD_CAP,a.food-eat+got);
       if(L)a.haul=(a.haul||0)+a.men*.008*L.d;                 // 转运脚价，月底结算
       if(!L&&!a.cut){a.cut=1;logMsg(`${a.n}粮道被断！`,'bad');toast(`${a.n} 粮道被断`);}}
     if(L)a.cut=0;
-    if(a.food<=0){a.food=0;a.men*=.99;a.mor-=3;
+    if(a.food<=0&&s.o===1&&p){a.food=0;a.men*=.996;a.mor-=1.5;p.grain=Math.max(0,p.grain-.3);p.mor=Math.max(0,p.mor-.15);   // 本境断炊：抢掠百姓，逃兵渐多
+      if(!a.starve){a.starve=1;logMsg(`${a.n}缺粮，士卒抢掠乡里，逃亡日多`,'bad');toast(`${a.n} 缺粮`);}}
+    else if(a.food<=0){a.food=0;a.men*=.99;a.mor-=3;
       if(!a.starve){a.starve=1;logMsg(`${a.n}粮尽，士卒逃亡`,'bad');toast(`${a.n} 粮尽`);}}
     else if(a.food<10)a.mor-=.4;
     if(a.food>15)a.starve=0;
@@ -87,8 +101,11 @@ function doZhengliang(id){const a=army(id);if(!a)return;
   sfx('send');refresh();}
 
 /* ---------- 军饷 ---------- */
+// 本镇辖区：所在省，加上节制此省的督抚辖区。出了辖区就是「客兵」，要另发行粮
+function homeZones(a){const z=a.home||CELLS[a.at].zone,S=new Set([z]);for(const o of OFFICES)if(o.g==='督抚'&&o.region&&o.region.includes(z))for(const r of o.region)S.add(r);return S;}
+const isGuest=a=>a.side===1&&!!a.home&&!homeZones(a).has(CELLS[a.at].zone);
 function armyPay(a){const m=mixOf(a);
-  return a.men*15/12*(m.b+m.q*1.8+m.h*1.3)/1.25*(has('tuntian')&&FRONTIER.has(CELLS[a.at].zone)?.8:1)*PAYLV[a.payLv??1].k;}
+  return a.men*15/12*(m.b+m.q*1.8+m.h*1.3)/1.25*(has('tuntian')&&FRONTIER.has(CELLS[a.at].zone)?.8:1)*(isGuest(a)?1.25:1)*PAYLV[a.payLv??1].k;}
 function payTick(){                           // 每月：先发交战之军，再按饷等高低
   const floor=has('yinhang')?-150:0;
   const list=G.armies.filter(a=>a.side===1).sort((x,y)=>(inBattle(y)-inBattle(x))||((y.payLv??1)-(x.payLv??1))||(y.men-x.men));
@@ -159,9 +176,11 @@ function fieldNote(a,cell){const f=fieldParts(a,cell),out=[];
   return out;}
 function lineText(a){
   if(!a.line)return'<span class="r">粮道已断！只能坐吃随军粮</span>';
-  if(a.line.d===0){const p=G.prov[CELLS[a.at].zone];return p&&p.grain<10?'<span class="y">本境就食，但地方无粮，补得很慢</span>':'本境就食，每日补足';}
-  const g=lineGive(a.line.d),eat=dailyEat(a,a.at);
-  return`粮道 ${a.line.d} 程 · 日补 ${g.toFixed(1)} / 日耗 ${eat.toFixed(1)}${g<eat?` · <span class="${a.food/(eat-g)<20?'r':'y'}">约支 ${Math.floor(a.food/Math.max(.01,eat-g))} 日</span>`:''}`;}
+  const st=stackAt(a.at),cap=supCap(a.at,a.line.d),crowd=st>cap?` · <span class="y">此地约养得起 ${menStr(cap)}，现聚 ${menStr(st)}</span>`:'',eat=dailyEat(a,a.at);
+  if(a.line.d===0){const p=G.prov[CELLS[a.at].zone],g=ownGive(a.at,!p||p.grain>=10,st);
+    return(g<eat?`<span class="r">本境就食，但大军云集，日补 ${g.toFixed(1)} / 日耗 ${eat.toFixed(1)} · 约支 ${Math.floor(a.food/Math.max(.01,eat-g))} 日</span>`:p&&p.grain<10?'<span class="y">本境就食，但地方无粮，补得很慢</span>':'本境就食，每日补足')+crowd;}
+  const g=lineGive(a.line.d)*supScale(a.at,a.line.d,st);
+  return`粮道 ${a.line.d} 程 · 日补 ${g.toFixed(1)} / 日耗 ${eat.toFixed(1)}${g<eat?` · <span class="${a.food/(eat-g)<20?'r':'y'}">约支 ${Math.floor(a.food/Math.max(.01,eat-g))} 日</span>`:''}${crowd}`;}
 function armyLogi(a){
   const m=mixOf(a),lv=a.payLv??1,cell=a.at,fm=fieldMul(a,cell),notes=fieldNote(a,cell);
   let h=`<div class="kv"><span>兵种</span>${mixBar(m)}<span class="m">${mixText(m)}</span></div>
@@ -169,13 +188,14 @@ function armyLogi(a){
   h+=`<div class="kv"><span>军粮</span>${bar(a.food??0,FOOD_CAP,a.food<10?'r':a.food<25?'y':'g')}<b>${Math.floor(a.food??0)} 日</b></div>
     <div class="m">${lineText(a)}${a.line&&a.line.d>0?` · 月脚价约 ${fmtW(a.men*.008*a.line.d*30)} 万两`:''}</div>
     <div class="btns"><button class="sm" ${!a.line||a.food>=FOOD_CAP-2?'disabled':''} onclick="doYunliang(${a.id})">急运粮 30 日（${fmtW(yunCost(a))} 万两）</button><button class="sm alt" onclick="doZhengliang(${a.id})" data-tip="zl">就地征粮</button></div>`;
-  h+=`<div class="btns"><span class="m">军饷 月 ${fmtW(armyPay(a))} 万两：</span>${PAYLV.map((p,i)=>`<button class="sm ${i===lv?'on':''}" onclick="setPayLv(${a.id},${i})" data-tip="pay${i}">${p.n}</button>`).join('')}</div>`;
+  h+=`<div class="btns"><span class="m">军饷 月 ${fmtW(armyPay(a))} 万两${isGuest(a)?`（<span class="y" data-tip="guest">客兵行粮 ×1.25</span>）`:''}：</span>${PAYLV.map((p,i)=>`<button class="sm ${i===lv?'on':''}" onclick="setPayLv(${a.id},${i})" data-tip="pay${i}">${p.n}</button>`).join('')}</div>`;
   if(a.owe>0)h+=`<div class="owe"><span class="r">欠饷 ${a.arrears} 月 · 共 ${fmtW(a.owe)} 万两</span>${a.arrears>=3?' <span class="r">— 随时哗变！</span>':a.arrears>=2?' <span class="y">— 士卒逃亡</span>':''}
     <div class="btns"><button class="sm" onclick="doBuxiang(${a.id},'tre')">太仓补发</button><button class="sm gold" onclick="doBuxiang(${a.id},'privy')">内帑补发</button></div></div>`;
   h+=`<div class="btns"><button class="sm gold" onclick="doKaojun(${a.id})" data-tip="kao">犒赏三军（内帑 ${fmtW(kaoCost(a))}）</button>${G.dip&&G.dip.cannons>0?`<button class="sm" onclick="doFitCannon(${a.id})">配红夷炮（存 ${G.dip.cannons}）</button>`:''}</div>`;
   return h;
 }
 const WAR_TIP={
+  guest:'<b>客兵行粮</b><br>军队调出本镇辖区（所在省，加上节制此省的督抚辖区）作战，要另发行粮，军饷 ×1.25。<br>客兵过境还会骚扰地方，所在省民心每月微降。<br><span class="m">史载：崇祯二年诸镇勤王，客兵粮饷不继，沿途抢掠，有的勤王兵自己哗变溃散。</span>',
   zl:'<b>就地征粮</b><br>立得 20 日粮。<br>在本境：该省民心 −6、存粮 −6。<br>在敌境：因粮于敌，城池遭兵燹。<br>每地 30 日一次。',
   pay0:'<b>半饷</b><br>只发一半。省钱，但士气每月下滑、逃兵增多，也不再操练。',
   pay1:'<b>足饷</b><br>照常发饷，士气缓升，照常操练。',

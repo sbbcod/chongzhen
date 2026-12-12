@@ -232,7 +232,11 @@ function chronVerdict(k,E){const yrs=(G.day/360).toFixed(0),chg=(G.chron||[]).fi
 const HIST_END='史载：崇祯十七年三月十九日，李自成破京师，帝自缢于煤山，年三十四。';
 
 /* ---------- 每月总入口 ---------- */
-function depthMonth(){laterMonth();arrearsWarn();plotsMonth();inspireMonth();}
+// 客兵过境，骚扰地方
+function guestMonth(){for(const a of G.armies)if(isGuest(a)){const p=G.prov[CELLS[a.at].zone];if(p)p.mor=Math.max(0,p.mor-a.men*.04);
+  if(!a.guestW){a.guestW=1;logMsg(`${a.n}调出本镇，为客兵，另支行粮`,'dim');}}else a.guestW=0;}
+function depthMonth(){laterMonth();arrearsWarn();plotsMonth();inspireMonth();guestMonth();}
 function depthMigrate(){G.later=G.later||[];G.plots=G.plots||[];G.chron=G.chron||[];
   for(const z in G.prov)if(G.prov[z].unrest==null)G.prov[z].unrest=0;
-  if(G.turn&&G.apF==null){G.apF=0;G.apM=0;}}
+  if(G.turn&&G.apF==null){G.apF=0;G.apM=0;}
+  for(const a of G.armies)if(a.side===1&&!a.home){const S=START_ARMIES.find(x=>x.n===a.n);a.home=S?CELLS[CID[S.at]].zone:CELLS[a.at].zone;}}

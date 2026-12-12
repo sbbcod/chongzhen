@@ -230,7 +230,7 @@ const reliefCost=z=>G.prov[z].pop/100*6*(has('yigong')?.6:1);
 function newArmy(side,n,at,men,q,o={}){
   const a={id:G.aid++,side,n,at,men,q,mor:o.mor??90,path:[],hop:0,lead:o.lead??null,mis:o.mis||{k:'hold'},arrears:0,rout:0,raid:o.raid||null,born:G.day};
   a.mix=o.mix?{...o.mix}:side===2?{b:.33,q:.6-(G.y>=1632?.07:0),h:G.y>=1632?.12:.05}:side===3?{b:G.y>=1638?.65:.8,q:G.y>=1638?.35:.2,h:0}:{...(MIX0[side]||MIX0[1])};
-  if(side===1){a.food=o.food??FOOD_CAP;a.payLv=1;a.owe=0;}
+  if(side===1){a.food=o.food??FOOD_CAP;a.payLv=1;a.owe=0;a.home=CELLS[at].zone;}
   G.armies.push(a);
   if(side===1&&a.lead!=null){const c=chById(a.lead);if(c){c.army=a.id;if(c.st!=='office')c.st='army';}}
   return a;
@@ -352,7 +352,8 @@ function battleAt(id){
   const F=fightAt(id,ming,foe),st=battleStance(ming,F),ch=F.charge>0;
   const wall=st==='hold'?ming.reduce((s,a)=>s+mixOf(a).h*a.men,0)/Math.max(.01,ming.reduce((s,a)=>s+a.men,0)):0;
   const fear=foe.some(a=>a.side===2)?jinFear(id):1;
-  const pm=ming.reduce((s,a)=>s+power(a,id,st),0)*fear*(st==='die'?1.25:st==='hold'?.75:1)*(ch?2:1),pf=foe.reduce((s,a)=>s+power(a,id,null,wall),0)*(st==='die'?1.2:st==='hold'?.7:1)*(ch?1.3:1);
+  const coord=mingCoord(ming,id);
+  const pm=ming.reduce((s,a)=>s+power(a,id,st),0)*fear*coord*(st==='die'?1.25:st==='hold'?.75:1)*(ch?2:1),pf=foe.reduce((s,a)=>s+power(a,id,null,wall),0)*(st==='die'?1.2:st==='hold'?.7:1)*(ch?1.3:1);
   const mk=(st==='die'?.5:st==='hold'?.8:1)*(fear<1?1.3:1);if(ch)F.charge=0;
   const hit=(group,dmg,mm)=>{const tot=group.reduce((s,a)=>s+a.men,0);let L=0;
     for(const a of group){const loss=dmg*a.men/tot;a.men-=loss;L+=loss;a.mor-=(loss/Math.max(.1,a.men)*110+1.2)*(G.emp&&G.emp.army===a.id?.6:1)*mm;}return L;};
@@ -472,6 +473,11 @@ function jinSeat(){for(const n of['盛京','赫图阿拉','辽阳','开原'])if(
 // 畏虏如虎：官军凭坚城、用大炮尚可一战，出城野战多一触即溃。练兵、火器、常备兵能慢慢改掉
 function jinFear(cell){const s=G.cs[cell];if(s.o===1&&s.fort>=3)return 1;
   return Math.min(1,.7+(has('lianbing')?.08:0)+(has('huoqi')?.1:0)+(has('junhu')?.06:0)+(typeof gwHas==='function'&&gwHas('bayonet')?.05:0)+Math.min(.08,(G.stats.jinBeaten||0)*.02));}
+// 诸镇总兵互不统属：一地兵马太多路，没有督师节制，各自为战
+function mingCoord(ming,cell){const L=ming.filter(a=>a.side===1);if(L.length<=2)return 1;
+  const boss=L.some(a=>{const c=chById(a.lead);return c&&(c.sword||(c.off&&OFF[c.off].g==='督抚'))||(G.emp&&G.emp.army===a.id);});
+  const reg=OFFICES.some(o=>o.g==='督抚'&&G.off[o.id]!=null&&o.region&&o.region.includes(CELLS[cell].zone));
+  return Math.max(.7,1-(boss?.03:reg?.05:.08)*(L.length-2));}
 function jinCollapse(){
   if(G.flags.jinDead)return;G.flags.jinDead=1;
   for(let i=0;i<G.cs.length;i++)if(G.cs[i].o===2)G.cs[i].o=1;
