@@ -309,6 +309,8 @@ function stepsBetween(i,j,lim=8){if(i===j)return 0;const seen=new Map([[i,0]]),q
   while(q.length){const u=q.shift(),d=seen.get(u);if(d>=lim)continue;for(const v of CELLS[u].nbrs)if(!seen.has(v)){if(v===j)return d+1;seen.set(v,d+1);q.push(v);}}return 99;}
 
 /* ---------- 一日 ---------- */
+// 某一处出错时不让整个推演卡死：记下错误，这一天照样过去
+function safeDay(){try{dayTick();}catch(e){console.error(e);if(!G.errShown){G.errShown=1;toast('推演出了个小错，已跳过（请把控制台截图发给作者）');}}}
 function dayTick(){
   G.day++;G.d++;
   // 旨意在途
@@ -905,8 +907,8 @@ function saveMetaText(){const m=saveMeta();if(!m)return'';const D=DIFFS[m.diff];
   return`${yearName(m.y)} · ${q}${D?' · '+D.n.replace(/\s/g,''):''}${ago?' · '+ago:''}`;}
 // 关页面、切走标签页时顺手存一次，免得一季打到一半全丢
 function autoSave(){if(G&&G.started&&!G.over&&!G.tut)saveGame(true);}
-addEventListener('pagehide',autoSave);
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')autoSave();});
+if(typeof addEventListener==='function'&&typeof document!=='undefined'){addEventListener('pagehide',autoSave);
+  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')autoSave();});}
 function loadGame(){const s=localStorage.getItem(SAVE_KEY);if(!s)return false;G=JSON.parse(s);G.paused=true;migrate();return true;}
 function migrate(){
   G.cd=G.cd||{};if(!G.goal)goalsInit();if(G.emp===undefined)G.emp=null;if(G.peace===undefined)G.peace=null;

@@ -70,7 +70,7 @@ function supplyTick(){
     const L=supplyLine(a,null,HC);a.line=L?{d:L.d,path:L.path}:null;
     const s=G.cs[a.at],z=CELLS[a.at].zone,p=G.prov[z],eat=dailyEat(a,a.at);
     const st=ST[a.at]||a.men,sc=L?supScale(a.at,L.d,st):1;
-    if(st>supCap(a.at,L?L.d:0)*1.2&&!a.crowd&&!G.armies.some(b=>b!==a&&b.side===1&&b.at===a.at&&b.crowd)){a.crowd=1;logMsg(`${CELLS[a.at].name}聚兵 ${menStr(st)}，粮秣转输不继（此地约养得起 ${menStr(supCap(a.at,L.d))}）`,'bad');}else if(sc<.999)a.crowd=1;else a.crowd=0;
+    if(st>supCap(a.at,L?L.d:0)*1.2&&!a.crowd&&!G.armies.some(b=>b!==a&&b.side===1&&b.at===a.at&&b.crowd)){a.crowd=1;logMsg(`${CELLS[a.at].name}聚兵 ${menStr(st)}，粮秣转输不继（此地约养得起 ${menStr(supCap(a.at,L?L.d:0))}）`,'bad');}else if(sc<.999)a.crowd=1;else a.crowd=0;
     if(L&&L.d===0){const local=!p||p.grain>=10;if(s.o!==1&&a.food<FOOD_CAP&&!a.allyFed){a.allyFed=1;logMsg(`${a.n}在${SIDE[s.o].n}境内就食`,'dim');}a.food=Math.min(FOOD_CAP,a.food-eat+ownGive(a.at,local,st));if(p)p.grain=Math.max(0,p.grain-a.men*.003);}
     else{let got=L?lineGive(L.d)*sc:0;
       if(s.o!==1&&s.o!==0&&!(s.sack>0))got+=.25;            // 因粮于敌

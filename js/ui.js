@@ -505,7 +505,7 @@ function frame(now){
     const T=G.turn;
     if(T&&T.phase==='play'){
       acc+=raw;const step=playStep();let n=0;
-      while(acc>=step&&n<40&&!G.over&&T.left>0){acc-=step;dayTick();T.left--;routeQueue();n++;}
+      while(acc>=step&&n<40&&!G.over&&T.left>0){acc-=step;safeDay();T.left--;routeQueue();n++;}
       G.dayFrac=clamp(acc/step,0,1);
       if(T.left<=0&&!G.over){acc=0;finishPlay();}
     }else if(!modalOpen()&&G.queue.length)showNextEvent();
