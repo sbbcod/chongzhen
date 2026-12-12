@@ -31,7 +31,7 @@ function endTurn(){
 }
 function playStep(){const emp=G.emp&&G.fights&&G.fights[army(G.emp.army)?.at];return emp?.3:.055;}
 // 推演中的事件：独一选项的直接生效、记入邸报；要你拿主意的，压到下季的御案上
-const URGENT=new Set(['capitalAlarm','capitalSiege']);
+const URGENT=new Set(['capitalAlarm','capitalSiege','fled']);
 function routeQueue(){
   const T=G.turn;
   while(G.queue.length){const q=G.queue.shift(),E=EV[q.id];if(!E)continue;

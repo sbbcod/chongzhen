@@ -384,9 +384,10 @@ function showEnd(k){
       :own>=120&&kou<15?{t:'守 成',s:'甲申年过去了，京师犹在，大明国祚得以延续。\n天下虽未太平，你已改写了那一页。'}
       :{t:'残 局',s:'甲申年过去了。京师尚在，然山河破碎，虏寇未平。\n但至少，煤山的那棵树还空着。'};
     if(G.flags.south)E={t:'偏 安',s:G.cs[CID['京师']].o===1?'甲申年过去了。你坐在南京的宫殿里，北京仍在太子手中。\n两京犹在，大明还有半壁江山——和一个能回去的地方。':'甲申年过去了。北京已经不在了，你在南京。\n像南宋一样，大明守住了长江。史书会怎么写这一笔，要看你接下来做什么。'};
+    if(!G.flags.south&&KINGS!==CID['京师'])E={t:'行 在',s:`甲申年过去了。你在${CELLS[KINGS].name}的行在里过了年，${G.cs[CID['京师']].o===1?'北京已经收复':'北京还在别人手里'}。\n${G.flags.fled?'城破那夜你没有上煤山，而是选择了活下去。':''}大明还在。`};
   }
   if(k==='fall'&&G.overBy)E={...E,s:E.s.replace('京师陷落。',`${G.overBy}攻破京师。`)};
-  if(k==='fall'&&G.flags.south)E={t:'南 都 倾 覆',s:'南京陷落。你没有死在煤山，而是死在了离煤山两千里的地方。\n南迁换来的几年，终究没有换来大明。',lose:1};
+  if(k==='fall'&&KINGS!==CID['京师']){const n=CELLS[KINGS].name;E={t:n==='南京'?'南 都 倾 覆':'行 在 倾 覆',s:`${G.overBy?G.overBy+'攻破':''}${n}${G.overBy?'。':'陷落。'}你没有死在煤山，而是死在了离煤山千里之外的地方。\n${G.flags.fled?'从北京一路出奔':'迁都'}换来的几年，终究没有换来大明。`,lose:1};}
   const done=Object.values(G.ev).filter(v=>v==='occ').length,chg=Object.values(G.ev).filter(v=>v==='chg').length;
   $('#endsheet').innerHTML=`<div class="kick">${dateStr()}</div><h2 style="color:${E.lose?'#a8322a':'#3a2a1a'}">${E.t}</h2><p class="lead" style="white-space:pre-line">${E.s}</p>
     <div class="stats"><div>在位<b>${(G.day/360).toFixed(1)} 年</b></div><div>史书可信度<b>${done+chg?Math.round(done/(done+chg)*100):100}%</b></div>

@@ -14,7 +14,7 @@ function diffApply(){const D=DIFFS[G.diff]||DIFFS.normal;G.tre+=D.tre;G.privy+=D
 const canSouth=()=>!G.flags.south&&G.cs[CID['南京']].o===1&&G.cs[CID['京师']].o===1;
 function nanqian(){
   if(!canSouth())return;
-  G.flags.south=1;G.flags.southDay=G.day;KINGS=CID['南京'];
+  G.flags.south=1;G.flags.southDay=G.day;KINGS=CID['南京'];G.flags.capital=KINGS;
   G.auth-=15;facShift('dl',-15);facShift('xq',-10);facShift('wd',-5);
   for(const z of['北直隶','山东','山西'])if(G.prov[z])G.prov[z].mor-=15;
   const bj=G.cs[CID['京师']];bj.gar=Math.max(.5,bj.gar*.5);
@@ -22,7 +22,26 @@ function nanqian(){
   const jy=G.armies.find(a=>a.side===1&&a.n==='京营');if(jy)orderMove(jy,KINGS,{k:'move',t:KINGS});
   logMsg('车驾南巡，移跸南京。北京留太子监国','ming');toast('迁都南京');
 }
-function fateLoad(){KINGS=G.flags&&G.flags.south?CID['南京']:CID['京师'];}
+function fateLoad(){KINGS=G.flags&&G.flags.capital!=null?G.flags.capital:G.flags&&G.flags.south?CID['南京']:CID['京师'];}
+
+/* ---------- 出奔 · 迁都 ---------- */
+// 都城失守不一定就是亡国：只要还有一座没被围的大城，天子就能出奔，另立行在
+const FLEE_TO=['南京','杭州','武昌','西安','成都','南昌','长沙','福州','广州','太原','济南','开封','桂林','贵阳'];
+function fleeTarget(from){for(const n of FLEE_TO){const i=CID[n];if(i==null||i===from)continue;const s=G.cs[i];
+  if(s.o!==1||(s.siege&&s.siege.side!==1)||G.armies.some(a=>a.at===i&&hostile(1,a.side)&&a.rout<=0))continue;return i;}return null;}
+function moveCapital(to,how){            // how：flee 城破出奔 · move 城未破先行移跸
+  const from=KINGS,fromN=CELLS[from].name,n=CELLS[to].name;
+  KINGS=to;G.flags.capital=to;if(n==='南京'){G.flags.south=1;G.flags.southDay=G.flags.southDay||G.day;}
+  if(how==='flee'){G.flags.fled=(G.flags.fled||0)+1;G.flags.fledY=G.y;G.auth=Math.max(0,G.auth-15);G.health=Math.max(1,G.health-10);
+    G.privy=Math.round(G.privy*.6);for(const f in G.fac)facShift(f,-8);
+    logMsg(`${fromN}城破！车驾从间道出奔，辗转至${n}，以${n}为行在`,'bad');toast(`出奔${n}`);queueEvent('fled',{from,to});
+    // 北京一失，关外之敌必乘虚南下（史载顺治二年多铎下江南）
+    if(!G.flags.jinDead&&G.jin){G.jin.pool+=4;G.flags.jinSouth=G.day+120;}}
+  else{G.auth=Math.max(0,G.auth-15);facShift('dl',-12);facShift('xq',-8);
+    const bj=G.cs[from];bj.gar=Math.max(.5,bj.gar*.5);logMsg(`围城之中，车驾出${fromN}，移跸${n}`,'ming');toast(`迁都${n}`);}
+  G.cs[to].fort+=2;G.cs[to].gar+=1;
+  G.ledger=computeLedger();
+}
 
 RED.push({k:'nanqian',n:'议南迁',cost:10,once:1,
   can:()=>canSouth()&&(G.y>=1640||G.armies.some(a=>hostile(1,a.side)&&stepsBetween(a.at,CID['京师'],4)<=2)),
@@ -31,6 +50,9 @@ RED.push({k:'nanqian',n:'议南迁',cost:10,once:1,
   note:'史载：甲申正月李明睿密请南迁，帝意动，而阁臣无一人敢附和。帝曰：「国君死社稷，朕将何往？」'});
 
 Object.assign(EV,{
+  fled:{kick:'天子蒙尘',title:'出奔',
+    text:c=>`${CELLS[c.from].name}城破之夜，几个老太监和锦衣卫护着你，从城墙缺口缒城而出，一路昼伏夜行，到了${CELLS[c.to].name}。<br>宫中的内帑丢了大半，百官死的死、降的降。这里就是行在了。守住这里两年，大明才算真的活了下来。`,
+    opts:()=>[{t:'整顿行在，收拾人心',d:'皇威 −15 · 健康 −10 · 内帑丢失四成 · 各派好感 −8（已生效）',fx(){}}]},
   nanqianYi:{kick:'崇祯十七年 · 文华殿',title:'南迁之议',who:'@shoufu',cond:()=>canSouth()&&G.flags.shun,
     text:()=>`大顺军已渡黄河。左中允李明睿深夜入对：「京师已成孤注，请陛下移跸南京，以图恢复。」<br>你问内阁，阁臣们低头不语——谁先开口，谁就要担「弃宗庙」的罪名。`,
     fore:'史载：帝欲南迁而羞于自言，待群臣力请；群臣反请太子南下，帝怒而罢。三月京师陷。',

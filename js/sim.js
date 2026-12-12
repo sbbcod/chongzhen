@@ -448,8 +448,10 @@ function capture(id,side){
     else if(prev===1||prev===3)logMsg(`官军收复${c.name}`,'good');else logMsg(`官军攻取${c.name===SIDE[prev].n?'':SIDE[prev].n}${c.name}`,'ming');
     powersOnCapture(id,1,prev);
     if(id===CID['盛京']||id===CID['赫图阿拉'])jinSeatLost(c.name);return;}
-  if(id===KINGS){s.o=side;const b=G.armies.filter(a=>a.at===id&&a.side===side).sort((x,y)=>y.men-x.men)[0];
-    G.overBy=(side===2?G.jin.name:SIDE[side].n)+(b?(leaderName(b)&&leaderName(b)!==SIDE[side].n?leaderName(b):'')+`部 ${menStr(b.men)}`:'');return gameOver('fall',side);}
+  if(id===KINGS){const to=typeof fleeTarget==='function'?fleeTarget(id):null;
+    if(to==null){s.o=side;const b=G.armies.filter(a=>a.at===id&&a.side===side).sort((x,y)=>y.men-x.men)[0];
+      G.overBy=(side===2?G.jin.name:SIDE[side].n)+(b?(leaderName(b)&&leaderName(b)!==SIDE[side].n?leaderName(b):'')+`部 ${menStr(b.men)}`:'');return gameOver('fall',side);}
+    moveCapital(to,'flee');}   // 天子出奔，城照样丢
   if(c.name==='京师'){G.auth=Math.max(0,G.auth-10);logMsg(`京师陷于${SIDE[side].n}，北方已非我有`,'bad');toast('京师陷落');if(typeof northLost==='function')northLost(side);}
   if(c.zone==='北直隶'&&prev===1)G.stats.bzLost=(G.stats.bzLost||0)+1;
   if(side!==2&&side!==3){s.o=side;s.rt=0;s.sack=Math.max(s.sack,4);if(prev===1){G.auth=Math.max(0,G.auth-1);if(p)p.mor-=2;}
@@ -606,6 +608,10 @@ function jinMonth(){
       break;}}
   if(mm&&mm.mis.k==='assault'&&!mm.path.length&&mm.at===mm.mis.t&&G.cs[mm.at].o===2){mm.mis={k:'hold'};}
   if(mm&&mm.mis.k==='assault'&&mm.mor<35){mm.mis={k:'home'};orderMove(mm,CID['盛京'],mm.mis);}
+  // 天子出奔之后，四个月内后金大举南下，直指行在
+  if(G.flags.jinSouth&&G.day>=G.flags.jinSouth&&!G.flags.jinDead){G.flags.jinSouth=0;
+    const big=10+G.jin.pool*.5;G.jin.pool=Math.max(0,G.jin.pool-big*.5);jinRaid(CELLS[KINGS].name,big,600,'多铎');
+    logMsg(`${G.jin.name}乘北京之变，遣多铎率大军南下，直指${CELLS[KINGS].name}`,'bad');toast(`${G.jin.name}南下`);}
   // 不定期入塞（史载之外）
   if(G.y>=1633&&!G.peace&&G.day-G.jin.lastRaid>360*2.2&&rnd()<.05){
     const t=pick(['保定','真定','河间','济南','大名','顺德','天津','东昌']);jinRaid(t,6+yr*.4,90);}
@@ -682,7 +688,8 @@ function monthTick(){
   for(const z in G.prov)if(G.prov[z].exempt>0)G.prov[z].exempt--;
   checkEvents();goalsTick();
   G.ledger=computeLedger();
-  if(G.y>=1645&&!G.flags.endShown){G.flags.endShown=1;gameOver('survive');}
+  // 出奔之后要在行在守满两年，才算撑过去（南明弘光朝只撑了一年）
+  if(G.y>=Math.max(1645,(G.flags.fledY||0)+2)&&!G.flags.endShown){G.flags.endShown=1;gameOver('survive');}
 }
 function iceAge(y){return .1+.38*Math.exp(-(((y-1639)/4.5)**2));}
 function provinces(){

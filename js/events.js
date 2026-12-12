@@ -225,17 +225,18 @@ const EV={
         const at=kou?kou.at:CID['西安'];const a=spawnRebel(at,18,chuang());a.q=55;a.raid={target:G.cs[CID['京师']].o===1?CID['京师']:KINGS,until:G.day+600};rallyTo(KINGS,3);}}]},
 
   /* ——————————————— 随机与系统 ——————————————— */
-  capitalAlarm:{kick:'急报',title:'京师告急',
-    text:c=>{const a=army(c.a);if(!a)return'敌军已去。';return`${SIDE[a.side].n==='后金'?G.jin.name:SIDE[a.side].n}${leaderName(a)}部 ${menStr(a.men)}，已至${CELLS[a.at].name}，距京师仅 ${c.d} 程！<br>京师守军：${armiesAt(KINGS,1).map(b=>`${b.n} ${menStr(b.men)}`).join('、')||'无野战之兵'}；城防 ${G.cs[KINGS].fort}。<br><b>京师一失，社稷即亡。</b>`;},
+  capitalAlarm:{kick:'急报',title:'都城告急',
+    text:c=>{const a=army(c.a);if(!a)return'敌军已去。';return`${SIDE[a.side].n==='后金'?G.jin.name:SIDE[a.side].n}${leaderName(a)}部 ${menStr(a.men)}，已至${CELLS[a.at].name}，距${CELLS[KINGS].name}仅 ${c.d} 程！<br>${CELLS[KINGS].name}守军：${armiesAt(KINGS,1).map(b=>`${b.n} ${menStr(b.men)}`).join('、')||'无野战之兵'}；城防 ${G.cs[KINGS].fort}。<br><b>${fleeTarget(KINGS)==null?'此城一失，社稷即亡。':KINGS===CID['京师']?'京师一失，天子只能出奔。':'行在再失，又要出奔。'}</b>`;},
     opts:c=>[
-      {t:'诏附近大军入卫',d:'最近的三支大军火速入援京师',fx(){const ns=rallyTo(KINGS,3);logMsg(`诏${ns.join('、')}入卫京师`,'ming');}},
+      {t:'诏附近大军入卫',d:'最近的三支大军火速入援都城',fx(){const ns=rallyTo(KINGS,3);logMsg(`诏${ns.join('、')}入卫${CELLS[KINGS].name}`,'ming');}},
       {t:'朕自调度',d:'',fx(){}},
     ]},
-  capitalSiege:{kick:'急报',title:'京师被围',
-    text:()=>{const s=G.cs[KINGS];return`敌军已兵临城下，正在攻城（进度 ${s.siege?s.siege.prog.toFixed(0):0}%）。<br>城破之时，便是煤山之日。`;},
+  capitalSiege:{kick:'急报',title:'都城被围',
+    text:()=>{const s=G.cs[KINGS];return`敌军已兵临城下，正在攻城（进度 ${s.siege?s.siege.prog.toFixed(0):0}%）。<br>${fleeTarget(KINGS)==null?'城破之时，便是煤山之日。':'城破之时，只能出奔。'}`;},
     opts:()=>[
-      {t:'发内帑犒赏守军',d:'内帑 −40 · 京师守军士气 +30 · 城中守备 +1 万',fx(){G.privy-=40;for(const a of armiesAt(KINGS,1))a.mor=Math.min(100,a.mor+30);G.cs[KINGS].gar+=1;}},
+      {t:'发内帑犒赏守军',d:'内帑 −40 · 守军士气 +30 · 城中守备 +1 万',fx(){G.privy-=40;for(const a of armiesAt(KINGS,1))a.mor=Math.min(100,a.mor+30);G.cs[KINGS].gar+=1;}},
       {t:'诏天下勤王',d:'最近的四支大军入援',fx(){rallyTo(KINGS,4);}},
+      ...(()=>{const t=fleeTarget(KINGS);return t==null?[]:[{t:`车驾出奔 · 移跸${CELLS[t].name}`,d:`趁城未破先走：都城移至${CELLS[t].name} · 皇威 −15 · 东林好感 −12 · 勋戚好感 −8 · 此城守军减半`,mod:'史载帝不肯走',fx(){moveCapital(t,'move');}}];})(),
     ]},
   mutiny:{kick:'兵变',title:'欠饷哗变',
     text:c=>{const a=army(c.a);return a?`${a.n}欠饷 ${a.arrears} 月（共 ${fmtW(a.owe||0)} 万两），士卒鼓噪，围困主将，索要饷银。`:'哗变已平息。';},
