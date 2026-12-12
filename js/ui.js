@@ -209,6 +209,9 @@ function doLeader(aid,cid){if(!spend(3,'mil'))return;assignLeader(army(aid),cid)
 /* ---------- 右侧：告警与大纲 ---------- */
 function alerts(){
   const A=[];
+  // 本朝城池被围：都城排最前
+  const SG=G.cs.map((s,i)=>i).filter(i=>G.cs[i].o===1&&G.cs[i].siege&&hostile(1,G.cs[i].siege.side)).sort((a,b)=>(b===KINGS)-(a===KINGS)||G.cs[b].siege.prog-G.cs[a].siege.prog);
+  for(const i of SG.slice(0,3))A.push(['r',`${i===KINGS?'⚠ ':''}${CELLS[i].name}被围 · 城破 ${G.cs[i].siege.prog.toFixed(0)}%`,'cell:'+i]);
   if(G.tre<0)A.push(['r','国库亏空，各军欠饷','fin']);
   const arr=G.armies.filter(a=>a.side===1&&a.arrears>0).length;if(arr)A.push(['r',`${arr} 支官军欠饷`,'mil']);
   for(const a of G.armies){const s=seenOf(a);if(s&&hostile(1,a.side)&&stepsBetween(s.at,KINGS,4)<=(['辽西','辽东'].includes(CELLS[s.at].zone)?2:3))A.push(['r',`${a.side===2?G.jin.name:a.side===3?'流寇':SIDE[a.side].n}逼近${CELLS[KINGS].name}！${s.fresh?'':'（旧报）'}`,'cell:'+s.at]);}

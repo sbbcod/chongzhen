@@ -139,6 +139,7 @@ function draw(now){
   drawLabels(now);
   drawSieges(now);
   drawArmies(now);
+  drawSiegeTags(now);
 }
 function star(x,y,r){ctx.beginPath();for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,rr=i%2?r*.45:r;ctx.lineTo(x+Math.cos(a)*rr,y+Math.sin(a)*rr);}ctx.closePath();}
 function drawLabels(now){
@@ -160,6 +161,12 @@ function drawLabels(now){
   }
 }
 function drawSieges(now){
+  // 被围之城：整块地闪红，城外一圈红环
+  for(let i=0;i<G.cs.length;i++){const s=G.cs[i];if(!s.siege)continue;const mine=s.o===1&&hostile(1,s.siege.side),c=CELLS[i];
+    const k=.5+.5*Math.sin(now/(mine?220:400)),col=mine?'168,40,30':'40,60,120',big=i===KINGS&&mine;
+    ctx.fillStyle=`rgba(${col},${(mine?.16:.08)+(mine?.14:.05)*k})`;ctx.fill(c.path);
+    ctx.save();ctx.strokeStyle=`rgba(${col},${.55+.4*k})`;ctx.lineWidth=px(big?3.2:2.2);ctx.setLineDash([px(5),px(3)]);ctx.lineDashOffset=-now/60;
+    ctx.beginPath();ctx.arc(c.cx,c.cy,px(big?24:17)+px(2)*k,0,Math.PI*2);ctx.stroke();ctx.restore();}
   for(let i=0;i<G.cs.length;i++){const s=G.cs[i];
     const fx=G.battleFx&&G.battleFx[i]>=G.day-1;
     if(G.fights&&G.fights[i]){drawClash(i,now);continue;}
@@ -169,6 +176,14 @@ function drawSieges(now){
     const r=px(6);ctx.beginPath();ctx.moveTo(-r,-r);ctx.lineTo(r,r);ctx.moveTo(r,-r);ctx.lineTo(-r,r);ctx.stroke();ctx.restore();ctx.globalAlpha=1;
     if(s.siege&&!fx){const w=px(26),h=px(3.5),x=c.cx-w/2,y=c.cy-px(27);ctx.fillStyle='rgba(58,42,26,.5)';ctx.fillRect(x,y,w,h);ctx.fillStyle=SIDE[s.siege.side].seal;ctx.fillRect(x,y,w*s.siege.prog/100,h);}
   }
+}
+// 围城标签画在军旗之上，免得被挡住
+function drawSiegeTags(now){
+  for(let i=0;i<G.cs.length;i++){const s=G.cs[i];if(!s.siege)continue;const mine=s.o===1&&hostile(1,s.siege.side);if(!mine&&s.siege.side!==1)continue;
+    const c=CELLS[i],big=i===KINGS&&mine,t=`${mine?(big?'都城被围':'被围'):'围城'} ${s.siege.prog.toFixed(0)}%`;
+    ctx.font=`bold ${px(big?13:11)}px ${FONT}`;const w=ctx.measureText(t).width+px(10),h=px(big?19:16),x=c.cx-w/2,y=c.cy+px(big?27:20);
+    ctx.globalAlpha=mine?.8+.2*Math.sin(now/220):.85;ctx.fillStyle=mine?'#a8281e':'#2c3c64';ctx.fillRect(x,y,w,h);ctx.strokeStyle='#f2dcae';ctx.lineWidth=px(1);ctx.strokeRect(x,y,w,h);
+    ctx.fillStyle='#fff6e0';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(t,c.cx,y+h/2+px(.5));ctx.globalAlpha=1;}
 }
 function drawClash(i,now){
   const c=CELLS[i],F=G.fights[i],x=c.cx,y=c.cy-px(18),r=px(11),p=.5+.5*Math.sin(now/110);
