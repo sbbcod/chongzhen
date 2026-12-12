@@ -179,6 +179,9 @@ function drawSieges(now){
 }
 // 围城标签画在军旗之上，免得被挡住
 function drawSiegeTags(now){
+  for(let i=0;i<G.cs.length;i++){const s=G.cs[i];if(!s.occ||s.o!==1||s.siege)continue;const c=CELLS[i],ok=occGarrison(i)>=occNeed(i),t=occTag(i)+(ok?'':' · 无兵');
+    ctx.font=`bold ${px(10)}px ${FONT}`;const w=ctx.measureText(t).width+px(8),h=px(14),x=c.cx-w/2,y=c.cy+px(18);
+    ctx.globalAlpha=ok?.85:.7+.3*Math.sin(now/250);ctx.fillStyle=ok?'#8a6a20':'#a8281e';ctx.fillRect(x,y,w,h);ctx.fillStyle='#fff6e0';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(t,c.cx,y+h/2+px(.5));ctx.globalAlpha=1;}
   for(let i=0;i<G.cs.length;i++){const s=G.cs[i];if(!s.siege)continue;const mine=s.o===1&&hostile(1,s.siege.side);if(!mine&&s.siege.side!==1)continue;
     const c=CELLS[i],big=i===KINGS&&mine,t=`${mine?(big?'都城被围':'被围'):'围城'} ${s.siege.prog.toFixed(0)}%`;
     ctx.font=`bold ${px(big?13:11)}px ${FONT}`;const w=ctx.measureText(t).width+px(10),h=px(big?19:16),x=c.cx-w/2,y=c.cy+px(big?27:20);

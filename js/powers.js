@@ -144,7 +144,7 @@ function powersOnCapture(id,side,prev){
 }
 function chaFall(by){
   const D=G.dip.cha;D.alive=false;D.fellY=G.y;D.sub=false;setRel(1,4,'peace');
-  for(const i of sideCells(4))G.cs[i].o=by===1?1:2;
+  for(const i of sideCells(4)){G.cs[i].o=by===1?1:2;if(by===1&&typeof occStart==='function')occStart(i,4);}
   const men=sideMen(4);for(const a of G.armies.filter(a=>a.side===4))removeArmy(a);
   if(by!==1){G.jin.pool+=3+men*.5;G.jin.mult+=.05;G.flags.yuxi=1;queueEvent('chaFall');}
   else{G.auth=Math.min(100,G.auth+6);D.crusade=0;D.byMing=1;

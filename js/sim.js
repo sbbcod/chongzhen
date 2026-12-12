@@ -220,6 +220,7 @@ function computeLedger(){
   L.pin['皇庄矿课']=36*(.6+os('silijian')*.08)/12;
   L.pout['宫中用度']=60*(G.pol.palace===0?.5:1)/12;
   if(typeof powersLedger==='function')powersLedger(L);
+  if(typeof occLedger==='function')occLedger(L);
   if(typeof memoLedger==='function')memoLedger(L);
   if(typeof gwLedger==='function')gwLedger(L);
   L.tin=Object.values(L.in).reduce((a,b)=>a+b,0);L.tout=Object.values(L.out).reduce((a,b)=>a+b,0);
@@ -443,7 +444,7 @@ function siegeTick(id){
 }
 function capture(id,side){
   const s=G.cs[id],c=CELLS[id],prev=s.o,p=G.prov[c.zone];
-  if(side===1){s.o=1;s.rt=0;
+  if(side===1){s.o=1;s.rt=0;if(typeof occStart==='function')occStart(id,prev);
     if(prev===2){G.stats.jinCities=(G.stats.jinCities||0)+1;s.gar=.3;s.sack=Math.max(s.sack,6);G.jin.pool=Math.max(0,G.jin.pool-.6);G.auth=Math.min(100,G.auth+(JIN_HOMEZ.has(c.zone)?5:3));
       logMsg(`官军攻克${c.name}`,'good');toast(`克复 ${c.name}`);}
     else if(prev===1||prev===3)logMsg(`官军收复${c.name}`,'good');else logMsg(`官军攻取${c.name===SIDE[prev].n?'':SIDE[prev].n}${c.name}`,'ming');
@@ -499,7 +500,7 @@ function mingCoord(ming,cell){const L=ming.filter(a=>a.side===1);if(L.length<=2)
   return Math.max(.7,1-(boss?.03:reg?.05:.08)*(L.length-2));}
 function jinCollapse(){
   if(G.flags.jinDead)return;G.flags.jinDead=1;
-  for(let i=0;i<G.cs.length;i++)if(G.cs[i].o===2)G.cs[i].o=1;
+  for(let i=0;i<G.cs.length;i++)if(G.cs[i].o===2){G.cs[i].o=1;if(typeof occStart==='function')occStart(i,2);}
   for(const a of G.armies.filter(a=>a.side===2))removeArmy(a);
   G.auth=100;logMsg(`王师犁庭扫穴，${G.jin.name}亡！`,'good');queueEvent('jinFall');
 }

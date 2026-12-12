@@ -212,6 +212,7 @@ function alerts(){
   // 本朝城池被围：都城排最前
   const SG=G.cs.map((s,i)=>i).filter(i=>G.cs[i].o===1&&G.cs[i].siege&&hostile(1,G.cs[i].siege.side)).sort((a,b)=>(b===KINGS)-(a===KINGS)||G.cs[b].siege.prog-G.cs[a].siege.prog);
   for(const i of SG.slice(0,3))A.push(['r',`${i===KINGS?'⚠ ':''}${CELLS[i].name}被围 · 城破 ${G.cs[i].siege.prog.toFixed(0)}%`,'cell:'+i]);
+  if(typeof occCells==='function'){const oc=occCells(),bad=oc.filter(i=>occGarrison(i)<occNeed(i));for(const i of bad.slice(0,3))A.push(['r',`${CELLS[i].name}新附无兵镇抚，恐复叛`,'cell:'+i]);if(oc.length>bad.length)A.push(['y',`${oc.length-bad.length} 处新附之地镇抚中`,'mil']);}
   if(G.tre<0)A.push(['r','国库亏空，各军欠饷','fin']);
   const arr=G.armies.filter(a=>a.side===1&&a.arrears>0).length;if(arr)A.push(['r',`${arr} 支官军欠饷`,'mil']);
   for(const a of G.armies){const s=seenOf(a);if(s&&hostile(1,a.side)&&stepsBetween(s.at,KINGS,4)<=(['辽西','辽东'].includes(CELLS[s.at].zone)?2:3))A.push(['r',`${a.side===2?G.jin.name:a.side===3?'流寇':SIDE[a.side].n}逼近${CELLS[KINGS].name}！${s.fresh?'':'（旧报）'}`,'cell:'+s.at]);}
@@ -260,6 +261,7 @@ function armyCard(a){
     <div class="kv"><span>训练</span>${bar(a.q,100,tone2(a.q))}<span>士气</span>${bar(a.mor,100,tone2(a.mor))}</div>
     ${a.side===1?armyLogi(a):`<div class="kv"><span>兵种</span>${mixBar(mixOf(a))}<span class="m">${mixText(mixOf(a))}</span></div>`}
     <div class="m">${CELLS[a.at].name}（${RUGN[RUG[a.at]]}）· ${missionText(a)}${a.disobey?' · <span class="r">跋扈不奉调</span>':''}${a.arrears?` · <span class="r">欠饷 ${a.arrears} 月</span>`:''}${G.emp&&G.emp.army===a.id?' · <span class="g">御驾在此</span>':''}</div>`;
+  if(a.side===1&&G.cs[a.at].occ&&typeof occNeed==='function'){const i=a.at,g=occGarrison(i),nd=occNeed(i);h+=`<div class="kv"><span>镇抚</span><b class="${g>=nd?'g':'r'}">${CELLS[i].name}新附 · 须留驻 ${menStr(nd)}（现 ${menStr(g)}）· ${occTag(i)}</b></div>`;}
   if(a.side===1){const z=CELLS[a.at].zone,sg=G.cs[a.at].siege,mates=G.armies.filter(b=>b!==a&&b.side===1&&b.at===a.at).length;
     const dc=docOf(a);h+=`<div class="fzr doc"><span>方略</span>${Object.entries(DOC).map(([k,v])=>`<button class="sm ${dc===k?'on':''}" data-tip="doc:${k}" onclick="setDoc(${a.id},'${k}')">${v.n}</button>`).join('')}</div><div class="m">${DOC[dc].d}${sg&&sg.side===1?` · 攻城：${dc==='bold'?'强攻':'围困'}（约 ${siegeDays(a,a.at,dc==='bold'?'gong':'wei')} 日）`:''}</div>`;
     h+=`<div class="btns">${z in G.prov?`<button class="sm ${a.mis.k==='guard'?'on':''}" onclick="setGuard(${a.id})">镇守${z}</button>`:''}<button class="sm ${a.mis.k==='hold'&&!a.path.length?'on':''}" onclick="setHold(${a.id})">驻守</button>
