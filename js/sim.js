@@ -445,7 +445,7 @@ function capture(id,side){
   if(side===1){s.o=1;s.rt=0;
     if(prev===2){G.stats.jinCities=(G.stats.jinCities||0)+1;s.gar=.3;s.sack=Math.max(s.sack,6);G.jin.pool=Math.max(0,G.jin.pool-.6);G.auth=Math.min(100,G.auth+(JIN_HOMEZ.has(c.zone)?5:3));
       logMsg(`官军攻克${c.name}`,'good');toast(`克复 ${c.name}`);}
-    else if(prev===1||prev===3)logMsg(`官军收复${c.name}`,'good');else logMsg(`官军攻取${SIDE[prev].n}${c.name}`,'ming');
+    else if(prev===1||prev===3)logMsg(`官军收复${c.name}`,'good');else logMsg(`官军攻取${c.name===SIDE[prev].n?'':SIDE[prev].n}${c.name}`,'ming');
     powersOnCapture(id,1,prev);
     if(id===CID['盛京']||id===CID['赫图阿拉'])jinSeatLost(c.name);return;}
   if(id===KINGS){s.o=side;return gameOver('fall',side);}

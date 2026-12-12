@@ -143,11 +143,13 @@ function powersOnCapture(id,side,prev){
   if(c.name==='皮岛'&&side===2){logMsg('皮岛陷落，东江镇覆没','bad');G.auth=Math.max(0,G.auth-3);}
 }
 function chaFall(by){
-  const D=G.dip.cha;D.alive=false;D.fellY=G.y;D.sub=false;
+  const D=G.dip.cha;D.alive=false;D.fellY=G.y;D.sub=false;setRel(1,4,'peace');
   for(const i of sideCells(4))G.cs[i].o=by===1?1:2;
   const men=sideMen(4);for(const a of G.armies.filter(a=>a.side===4))removeArmy(a);
   if(by!==1){G.jin.pool+=3+men*.5;G.jin.mult+=.05;G.flags.yuxi=1;queueEvent('chaFall');}
-  else{G.auth=Math.min(100,G.auth+6);logMsg('察哈尔部众尽归大明','good');}
+  else{G.auth=Math.min(100,G.auth+6);D.crusade=0;D.byMing=1;
+    if(!G.flags.jinDead){G.jin.pool+=2+men*.3;G.jin.mult+=.03;}
+    logMsg(`王师破察哈尔，林丹汗败走。牧地归大明，但漠南诸部多不愿内附，转投${G.jin.name}`,'good');toast('察哈尔平');}
 }
 function korFall(){
   const D=G.dip.kor;D.fallen=true;D.fellY=G.y;
@@ -172,13 +174,14 @@ function powersMonth(){
   const C=D.cha;
   if(C.alive){
     C.att=clamp(C.att+(C.sub?3:-2),0,100);
+    if(C.crusade){C.att=0;setRel(1,4,'war');}
     if(C.sub&&relOf(1,4)!=='war')setRel(1,4,C.att>=55?'ally':'peace');
     const raiding=G.armies.some(a=>a.side===4&&a.mis.k==='raid');
-    if(relOf(1,4)==='war'&&!raiding&&!G.armies.some(a=>a.side===4&&a.mis.k==='home')){setRel(1,4,'peace');C.att=Math.max(C.att,35);C.raidCd=G.day+300;}
-    if(!C.sub&&C.att<30&&relOf(1,4)!=='war'&&G.day>=C.raidCd&&rnd()<.3){
+    if(!C.crusade&&relOf(1,4)==='war'&&!raiding&&!G.armies.some(a=>a.side===4&&a.mis.k==='home')){setRel(1,4,'peace');C.att=Math.max(C.att,35);C.raidCd=G.day+300;}
+    if(!C.sub&&C.att<30&&(relOf(1,4)!=='war'||(C.crusade&&!raiding&&rnd()<.5))&&G.day>=C.raidCd&&rnd()<.3){
       const m=army(C.main);if(m&&m.men>2&&m.mis.k==='hold'&&!inBattle(m)){setRel(1,4,'war');
         const t=CHA_RAID.map(cid).filter(i=>G.cs[i].o===1).sort((x,y)=>stepsBetween(m.at,x)-stepsBetween(m.at,y))[0];
-        if(t!=null){m.mis={k:'raid'};m.raid={target:t,until:G.day+50,men0:m.men};orderMove(m,t,m.mis);logMsg(`林丹汗以市赏不至，率察哈尔骑兵叩${CELLS[t].name}！`,'bad');toast('察哈尔叩边');}}}
+        if(t!=null){m.mis={k:'raid'};m.raid={target:t,until:G.day+50,men0:m.men};orderMove(m,t,m.mis);logMsg(C.crusade?`王师来讨，林丹汗避实击虚，率骑兵反攻${CELLS[t].name}！`:`林丹汗以市赏不至，率察哈尔骑兵叩${CELLS[t].name}！`,'bad');toast('察哈尔叩边');}}}
     // 部众：有地则生息
     const m=army(C.main),cells=sideCells(4).length;
     if(m&&m.men<9&&cells)m.men+=.08*cells;
@@ -226,11 +229,21 @@ function korTribute(){
 }
 
 /* ---------- 旨意 ---------- */
-function doChaSub(on){const C=G.dip.cha;if(!C.alive)return;if(!spend(2))return;C.sub=on;
+function doChaSub(on){const C=G.dip.cha;if(!C.alive)return;if(C.crusade){toast('正在交兵，须先议和');return;}if(!spend(2))return;C.sub=on;
   if(on){C.att=Math.min(100,C.att+10);if(relOf(1,4)!=='war')setRel(1,4,C.att>=55?'ally':'peace');logMsg('许察哈尔市赏，岁给银两','ming');}
   else{C.att=Math.max(0,C.att-15);if(relOf(1,4)==='ally')setRel(1,4,'peace');logMsg('停发察哈尔市赏','ming');}
   G.ledger=computeLedger();refresh();}
-function doChaGift(){const C=G.dip.cha;if(G.tre<20){toast('太仓银不足');return;}if(!spend(3))return;G.tre-=20;C.att=Math.min(100,C.att+20);
+// 兴兵讨伐：撕破市赏之约，与察哈尔开战。史上明廷从未讨伐林丹汗
+function doChaWar(){const C=G.dip.cha;if(!C.alive||C.crusade)return;
+  if(typeof confirm==='function'&&!confirm('讨伐察哈尔？\n· 市赏作废，林丹汗从此为敌，会南下报复\n· 朝中议论师出无名（东林好感 −6 · 皇威 −2）\n· 林丹汗若亡，漠南诸部多半转投后金'))return;
+  if(!spend(3,'mil'))return;
+  C.crusade=1;C.sub=false;C.att=0;setRel(1,4,'war');C.raidCd=G.day+20;G.auth=Math.max(0,G.auth-2);facShift('dl',-6);
+  logMsg('诏讨察哈尔林丹汗。言官交章：「舍腹心之患，而击肘腋之援」','ming');toast('兴兵讨伐察哈尔');G.ledger=computeLedger();refresh();}
+function doChaPeace(){const C=G.dip.cha;if(!C.crusade)return;if(G.tre<20){toast('太仓银不足');return;}if(!spend(3))return;G.tre-=20;
+  C.crusade=0;C.att=25;C.raidCd=G.day+300;setRel(1,4,'peace');
+  for(const a of G.armies.filter(a=>a.side===4&&a.mis.k==='raid')){a.mis={k:'home'};orderMove(a,homeCell(4)??a.at,a.mis);}
+  logMsg('遣使赍银二十万，与林丹汗罢兵','ming');refresh();}
+function doChaGift(){if(G.dip.cha.crusade){toast('正在交兵，须先议和');return;}const C=G.dip.cha;if(G.tre<20){toast('太仓银不足');return;}if(!spend(3))return;G.tre-=20;C.att=Math.min(100,C.att+20);
   const m=army(C.main);if(m)m.men+=1;if(relOf(1,4)==='war'){setRel(1,4,'peace');for(const a of G.armies.filter(a=>a.side===4&&a.mis.k==='raid')){a.mis={k:'home'};orderMove(a,homeCell(4)??a.at,a.mis);}}
   logMsg('遣使厚赏林丹汗，许以夹击后金','ming');refresh();}
 function doKorGift(){const K=G.dip.kor;if(G.tre<10){toast('太仓银不足');return;}if(!spend(2))return;G.tre-=10;K.att=Math.min(100,K.att+15);
@@ -334,9 +347,9 @@ function renderSiyi(){
   if(!G.flags.jinDead){const E=jinEra(),f=jinFear(CID['广宁']);h+=powCard('jin',2,`${G.jin.name} · 国势：${E.n}`,`<div class="m">八旗主力 ${menStr(G.armies.filter(a=>a.side===2).reduce((t,a)=>t+a.men,0))} · 后备约 ${menStr(G.jin.pool)} · 战力 ×${(G.jin.mult*E.mul/1.7).toFixed(2)}（相对其全盛）${E.siege<1?' · <span class="g">攻坚城乏力</span>':''}</div>
     <p>${E.d}</p><div class="m">官军出城与之野战，战力约 ×${f.toFixed(2)}；凭坚城而守不打折扣。</div>`);}
   h+=powCard('cha',4,'察哈尔 · 林丹汗',C.alive?`<div class="kv"><span>好感</span>${bar(C.att,100,tone2(C.att))}<b>${C.att.toFixed(0)}</b></div>
-    <div class="m">骑兵 ${menStr(sideMen(4))} · 牧地 ${sideCells(4).length} 处 · 与${G.jin.name}${hostile(2,4)?'<span class="r">交战</span>':'相安'}${C.sub?' · <span class="g">岁给市赏</span>':''}</div>
-    <p>漠南蒙古共主，${G.jin.name}的死敌。给市赏就是外援，能拖住${G.jin.name}的侧后；不给，他就自己来宣大抢。</p>`:`<p class="m">崇祯${C.fellY-1627}年败亡，部众归于${G.jin.name}。</p>`,
-    C.alive?`${C.sub?`<button class="sm" onclick="doChaSub(false)">停发市赏</button>`:`<button class="sm gold" onclick="doChaSub(true)">许以市赏（月 2 万两）</button>`}<button class="sm" onclick="doChaGift()">遣使厚赏（20 万两）</button>`:'');
+    <div class="m">骑兵 ${menStr(sideMen(4))} · 牧地 ${sideCells(4).length} 处 · 与${G.jin.name}${hostile(2,4)?'<span class="r">交战</span>':'相安'}${C.sub?' · <span class="g">岁给市赏</span>':''}${C.crusade?' · <span class="r">王师征讨中</span>':''}</div>
+    <p>漠南蒙古共主，${G.jin.name}的死敌。给市赏就是外援，能拖住${G.jin.name}的侧后；不给，他就自己来宣大抢。</p>`:`<p class="m">${yearName(C.fellY)}败亡，部众${C.byMing?'散走，多投':'归于'}${G.jin.name}。</p>`,
+    C.alive?(C.crusade?`<button class="sm gold" onclick="doChaPeace()">遣使议和（20 万两）</button>`:`${C.sub?`<button class="sm" onclick="doChaSub(false)">停发市赏</button>`:`<button class="sm gold" onclick="doChaSub(true)">许以市赏（月 2 万两）</button>`}<button class="sm" onclick="doChaGift()">遣使厚赏（20 万两）</button><button class="sm" onclick="doChaWar()">兴兵讨伐</button>`):'');
   h+=powCard('kor',5,'朝鲜 · 李倧',`<div class="kv"><span>好感</span>${bar(K.att,100,tone2(K.att))}<b>${K.att.toFixed(0)}</b></div>
     <div class="m">兵 ${menStr(sideMen(5))} · 城 ${sideCells(5).length} 座${K.fallen?` · <span class="r">崇祯${K.fellY-1627}年臣服${G.jin.name}</span>`:''}${hostile(2,5)?' · <span class="r">正遭${G.jin.name}攻打</span>':''}</div>
     <p>${K.fallen?`朝鲜已改奉${G.jin.name}正朔，贡使不再来京，皮岛孤悬。`:`大明的藩属国，奉大明正朔、受大明册封，岁遣贡使（每年正月：皇威 +1、内帑 +4 万）。万历年间壬辰之役，大明出兵救朝鲜于倭乱，朝鲜君臣感念「再造之恩」。${K.bro?`<br>天启七年春${G.jin.name}兵入朝鲜（丁卯之役），李倧被迫与${G.jin.name}约为「兄弟之国」，但仍奉大明为君父。`:''}<br>盟好时，官军在朝鲜境内可以就食，皮岛东江镇也靠它接济；好感够了还能借兵。`}</p>`,
