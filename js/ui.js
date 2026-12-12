@@ -453,17 +453,20 @@ function playIntro(){
 }
 function startPlay(fresh){
   document.body.classList.remove('titling');G.started=true;
-  if(fresh){turnInit();checkEvents();G.paused=true;}else turnMigrate();
+  if(fresh){turnInit();checkEvents();G.paused=true;saveGame(true);}else turnMigrate();
   refresh();if(!fresh&&G.turn.docket.some(d=>!d.done))openDibao();
 }
 $('#t-new').onclick=()=>{tone(1,.001);
+  if(hasSave()&&!confirm(`开新局会覆盖现有存档（${saveMetaText()}）。确定吗？`))return;
   const D=$('#t-diff');D.innerHTML=Object.entries(DIFFS).map(([k,v])=>`<button class="${k==='normal'?'primary':''}" data-d="${k}">${v.n}<small>${v.sub}</small></button>`).join('')+`<button class="back" data-d="">返 回</button>`;
   $('#title .btns').classList.add('off');D.classList.remove('off');
   D.onclick=e=>{const b=e.target.closest('button');if(!b)return;
     if(!b.dataset.d){D.classList.add('off');$('#title .btns').classList.remove('off');return;}
-    D.classList.add('off');$('#title .btns').classList.remove('off');newGame(b.dataset.d);playIntro();};
+    D.classList.add('off');$('#title .btns').classList.remove('off');localStorage.removeItem(SAVE_KEY);localStorage.removeItem(SAVE_KEY+'-meta');newGame(b.dataset.d);playIntro();};
 };
 $('#t-tut').onclick=()=>{tone(1,.001);startTutorial();};
+function titleSave(){const has=hasSave(),L=$('#t-load');L.classList.toggle('off',!has);L.classList.toggle('primary',has);$('#t-new').classList.toggle('primary',!has);
+  if(has)L.innerHTML=`继 续 游 戏<small>${saveMetaText()}</small>`;}
 $('#t-load').onclick=()=>{if(loadGame()){$('#title').classList.add('off');startPlay(false);toast('读档完成 · 按空格继续');}};
 $('#t-how').onclick=()=>{$('#title').classList.add('off');openSheet(`<div class="kick">玩法</div><h2>如何当皇帝</h2><div class="lead">
   <p>· 第一次玩，先点标题页的<b>教学</b>，一季之内带你走一遍。地图颜色看左下「<b>图例</b>」。</p>
@@ -515,5 +518,5 @@ function frame(now){
 }
 resize();addEventListener('resize',resize);
 newGame();
-$('#t-load').classList.toggle('off',!hasSave());
+titleSave();
 requestAnimationFrame(frame);

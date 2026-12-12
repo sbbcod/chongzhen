@@ -895,8 +895,18 @@ function gameOver(k,side){if(G.over)return;G.over=k;G.overSide=side;G.paused=tru
 
 /* ---------- 存档 ---------- */
 const SAVE_KEY='chongzhen-save-v1';
-function saveGame(silent){if(G&&G.tut){if(!silent)toast('教学中不存档');return false;}try{const s=JSON.stringify(G,(k,v)=>k==='sel'||k==='hover'||k==='battleFx'?undefined:v);localStorage.setItem(SAVE_KEY,s);if(!silent)toast('已存档');return true;}catch(e){toast('存档失败');return false;}}
+function saveGame(silent){if(G&&G.tut){if(!silent)toast('教学中不存档');return false;}try{const s=JSON.stringify(G,(k,v)=>k==='sel'||k==='hover'||k==='battleFx'?undefined:v);localStorage.setItem(SAVE_KEY,s);try{localStorage.setItem(SAVE_KEY+'-meta',JSON.stringify({y:G.y,m:G.m,diff:G.diff,t:Date.now()}));}catch(e){}if(!silent)toast('已存档');return true;}catch(e){toast('存档失败');return false;}}
 function hasSave(){return!!localStorage.getItem(SAVE_KEY);}
+// 存档摘要：标题页「继续游戏」上显示。老存档没有摘要，就读一遍存档本身
+function saveMeta(){try{const m=JSON.parse(localStorage.getItem(SAVE_KEY+'-meta'));if(m)return m;const g=JSON.parse(localStorage.getItem(SAVE_KEY));return g?{y:g.y,m:g.m,diff:g.diff}:null;}catch(e){return null;}}
+function saveMetaText(){const m=saveMeta();if(!m)return'';const D=DIFFS[m.diff];
+  let ago='';if(m.t){const s=(Date.now()-m.t)/1000;ago=s<90?'刚刚':s<3600?`${Math.round(s/60)} 分钟前`:s<86400?`${Math.round(s/3600)} 小时前`:`${Math.round(s/86400)} 天前`;}
+  const q=m.m<=3?'春':m.m<=6?'夏':m.m<=9?'秋':'冬';
+  return`${yearName(m.y)} · ${q}${D?' · '+D.n.replace(/\s/g,''):''}${ago?' · '+ago:''}`;}
+// 关页面、切走标签页时顺手存一次，免得一季打到一半全丢
+function autoSave(){if(G&&G.started&&!G.over&&!G.tut)saveGame(true);}
+addEventListener('pagehide',autoSave);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')autoSave();});
 function loadGame(){const s=localStorage.getItem(SAVE_KEY);if(!s)return false;G=JSON.parse(s);G.paused=true;migrate();return true;}
 function migrate(){
   G.cd=G.cd||{};if(!G.goal)goalsInit();if(G.emp===undefined)G.emp=null;if(G.peace===undefined)G.peace=null;
