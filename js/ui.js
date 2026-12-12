@@ -124,7 +124,7 @@ const RENDER={
     const ming=G.armies.filter(a=>a.side===1),kou=G.armies.filter(a=>a.side===3),jin=G.armies.filter(a=>a.side===2);
     const sum=l=>l.reduce((s,a)=>s+a.men,0);
     const owe=ming.reduce((s,a)=>s+(a.owe||0),0);
-    let h=`<div class="kv"><span>官军</span><b>${menStr(sum(ming))}</b><span>月饷</span><b>${fmtW(ming.reduce((s,a)=>s+armyPay(a),0))} 万两</b></div>
+    let h=(typeof expStatusHTML==='function'?expStatusHTML():'')+`<div class="kv"><span>官军</span><b>${menStr(sum(ming))}</b><span>月饷</span><b>${fmtW(ming.reduce((s,a)=>s+armyPay(a),0))} 万两</b></div>
       ${owe>0?`<div class="kv"><span class="r">欠饷</span><b class="r">${fmtW(owe)} 万两</b><button class="sm" onclick="doBuxiangAll()">太仓尽数补发</button></div>`:''}
       ${G.haulLast>.5?`<div class="m">上月转运粮草脚价 ${fmtW(G.haulLast)} 万两</div>`:''}
       <div class="kv"><span>${G.jin.name}</span><b>${roughMen(estSum(jin))}</b><span>关外余众</span><b>不详</b></div>

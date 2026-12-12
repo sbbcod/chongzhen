@@ -316,6 +316,7 @@ function dayTick(){
   // 旨意在途
   for(const a of G.armies)if(a.pend&&G.day>=a.pend.due){const pd=a.pend;a.pend=null;execOrder(a,pd.cell,pd.mis);}
   supplyTick();
+  if(typeof expTick==='function')expTick();
   // 行军
   for(const a of G.armies.slice()){
     if(a.rout>0)a.rout--;

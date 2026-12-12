@@ -179,6 +179,12 @@ table.pt-t tr:hover td{background:#e8dab8;cursor:pointer}
 .veil{position:absolute;inset:0;background:rgba(20,14,8,.6);display:flex;align-items:center;justify-content:center;z-index:20;padding:16px}
 .sheet{background:#efe3c6;border:1px solid #5a4630;outline:3px double #b9a27e;outline-offset:-9px;border-radius:6px;padding:22px 26px;max-width:640px;width:100%;
   max-height:calc(100dvh - 32px);overflow-y:auto;box-shadow:0 10px 40px rgba(0,0,0,.5)}
+.sheet.wide{max-width:760px}
+.expf{display:grid;grid-template-columns:1fr 1fr;gap:8px 14px;margin:6px 0}.expf label{display:flex;flex-direction:column;font-size:12px;color:#7a6a55;gap:3px}
+.expf select{font:inherit;font-size:14px;padding:5px 6px;background:#f7efdc;border:1px solid #b9a27e;border-radius:4px;color:#3a2a1a}
+.expt{width:100%;border-collapse:collapse;font-size:13px;margin:4px 0}.expt th{text-align:left;font-weight:500;color:#7a6a55;border-bottom:1px solid #b9a27e;padding:4px}
+.expt td{padding:5px 4px;border-bottom:1px dashed #d4c3a0;vertical-align:middle}.expt tr.on td{background:rgba(168,50,42,.07)}.expt input[type=range]{width:120px;vertical-align:middle;accent-color:#7a2418}.expt .tv{display:inline-block;width:48px;text-align:right;font-weight:bold}
+.exps{margin:8px 0 4px;font-size:15px}
 .sheet .kick{font-size:12px;letter-spacing:4px;color:#7a6a55}
 .sheet h2{margin:2px 0 8px;font-weight:500;font-size:26px;letter-spacing:8px}
 .sheet.scene h2,#end h2,#title h1,#fightres b{font-family:"Ma Shan Zheng","STKaiti","KaiTi",serif;font-weight:400}.sheet.scene h2{font-size:32px;letter-spacing:6px}
@@ -327,26 +333,27 @@ svg.radar text,svg.gline text{font-size:11px;fill:#5a4a2a}svg.gline polyline.now
 <svg width="0" height="0" style="position:absolute"><defs>
 <symbol id="off" viewBox="0 0 60 46"><rect width="60" height="46" fill="#f1e5c8"/><ellipse cx="30" cy="50" rx="25" ry="17" style="fill:var(--robe)"/><path d="M22,36 L30,46 L38,36" fill="#f4ead2" opacity=".6"/><rect x="26" y="31" width="8" height="6" fill="#d9b58c"/><ellipse cx="30" cy="25" rx="9.5" ry="11" fill="#ecd0aa"/><path d="M25.5,24 h3.5 M31,24 h3.5" stroke="#3a2a1a" stroke-width="1.2"/><path d="M27,31 q3,2 6,0" stroke="#8a5a3a" fill="none"/><path d="M24,33 q6,10 12,0" style="fill:var(--beard)"/><rect x="20" y="9" width="20" height="9" rx="2" style="fill:var(--hat)"/><rect x="22.5" y="3" width="15" height="9" rx="4" style="fill:var(--hat)"/><ellipse cx="10" cy="13" rx="10" ry="2.6" style="fill:var(--wing)"/><ellipse cx="50" cy="13" rx="10" ry="2.6" style="fill:var(--wing)"/></symbol>
 </defs></svg>
-<script src="mapdata.js?v=19"></script>
-<script src="js/data.js?v=19"></script>
-<script src="js/sim.js?v=19"></script>
-<script src="js/events.js?v=19"></script>
-<script src="js/art.js?v=19"></script>
-<script src="js/goals.js?v=19"></script>
-<script src="js/war.js?v=19"></script>
-<script src="js/powers.js?v=19"></script>
-<script src="js/memorials.js?v=19"></script>
-<script src="js/feats.js?v=19"></script>
-<script src="js/audio.js?v=19"></script>
-<script src="js/battle.js?v=19"></script>
-<script src="js/edicts.js?v=19"></script>
-<script src="js/fate.js?v=19"></script>
-<script src="js/tianji.js?v=19"></script>
-<script src="js/local.js?v=19"></script>
-<script src="js/intel.js?v=19"></script>
-<script src="js/turn.js?v=19"></script>
-<script src="js/depth.js?v=19"></script>
-<script src="js/tutorial.js?v=19"></script>
-<script src="js/map.js?v=19"></script>
-<script src="js/ui.js?v=19"></script>
+<script src="mapdata.js?v=21"></script>
+<script src="js/data.js?v=21"></script>
+<script src="js/sim.js?v=21"></script>
+<script src="js/events.js?v=21"></script>
+<script src="js/art.js?v=21"></script>
+<script src="js/goals.js?v=21"></script>
+<script src="js/war.js?v=21"></script>
+<script src="js/powers.js?v=21"></script>
+<script src="js/memorials.js?v=21"></script>
+<script src="js/feats.js?v=21"></script>
+<script src="js/audio.js?v=21"></script>
+<script src="js/battle.js?v=21"></script>
+<script src="js/edicts.js?v=21"></script>
+<script src="js/fate.js?v=21"></script>
+<script src="js/tianji.js?v=21"></script>
+<script src="js/local.js?v=21"></script>
+<script src="js/intel.js?v=21"></script>
+<script src="js/turn.js?v=21"></script>
+<script src="js/depth.js?v=21"></script>
+<script src="js/expedition.js?v=21"></script>
+<script src="js/tutorial.js?v=21"></script>
+<script src="js/map.js?v=21"></script>
+<script src="js/ui.js?v=21"></script>
 </body></html>

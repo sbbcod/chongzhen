@@ -71,10 +71,10 @@ function supplyTick(){
     const s=G.cs[a.at],z=CELLS[a.at].zone,p=G.prov[z],eat=dailyEat(a,a.at);
     const st=ST[a.at]||a.men,sc=L?supScale(a.at,L.d,st):1;
     if(st>supCap(a.at,L?L.d:0)*1.2&&!a.crowd&&!G.armies.some(b=>b!==a&&b.side===1&&b.at===a.at&&b.crowd)){a.crowd=1;logMsg(`${CELLS[a.at].name}聚兵 ${menStr(st)}，粮秣转输不继（此地约养得起 ${menStr(supCap(a.at,L?L.d:0))}）`,'bad');}else if(sc<.999)a.crowd=1;else a.crowd=0;
-    if(L&&L.d===0){const local=!p||p.grain>=10;if(s.o!==1&&a.food<FOOD_CAP&&!a.allyFed){a.allyFed=1;logMsg(`${a.n}在${SIDE[s.o].n}境内就食`,'dim');}a.food=Math.min(FOOD_CAP,a.food-eat+ownGive(a.at,local,st));if(p)p.grain=Math.max(0,p.grain-a.men*.003);}
+    if(L&&L.d===0){const local=!p||p.grain>=10;if(s.o!==1&&a.food<(a.foodCap||FOOD_CAP)&&!a.allyFed){a.allyFed=1;logMsg(`${a.n}在${SIDE[s.o].n}境内就食`,'dim');}a.food=Math.min(a.foodCap||FOOD_CAP,a.food-eat+ownGive(a.at,local,st));if(p)p.grain=Math.max(0,p.grain-a.men*.003);}
     else{let got=L?lineGive(L.d)*sc:0;
       if(s.o!==1&&s.o!==0&&!(s.sack>0))got+=.25;            // 因粮于敌
-      a.food=Math.min(FOOD_CAP,a.food-eat+got);
+      a.food=Math.min(a.foodCap||FOOD_CAP,a.food-eat+got);
       if(L)a.haul=(a.haul||0)+a.men*.008*L.d;                 // 转运脚价，月底结算
       if(!L&&!a.cut){a.cut=1;logMsg(`${a.n}粮道被断！`,'bad');toast(`${a.n} 粮道被断`);}}
     if(L)a.cut=0;
@@ -189,7 +189,7 @@ function armyLogi(a){
   const m=mixOf(a),lv=a.payLv??1,cell=a.at,fm=fieldMul(a,cell),notes=fieldNote(a,cell);
   let h=`<div class="kv"><span>兵种</span>${mixBar(m)}<span class="m">${mixText(m)}</span></div>
     <div class="m">此地（${RUGN[RUG[cell]]}${isRain(cell)?'·梅雨':''}）战力 ×${fm.toFixed(2)}${notes.length?' · '+notes.join('、'):''}</div>`;
-  h+=`<div class="kv"><span>军粮</span>${bar(a.food??0,FOOD_CAP,a.food<10?'r':a.food<25?'y':'g')}<b>${Math.floor(a.food??0)} 日</b></div>
+  h+=`<div class="kv"><span>军粮</span>${bar(a.food??0,a.foodCap||FOOD_CAP,a.food<10?'r':a.food<25?'y':'g')}<b>${Math.floor(a.food??0)} 日</b></div>
     <div class="m">${lineText(a)}${a.line&&a.line.d>0?` · 月脚价约 ${fmtW(a.men*.008*a.line.d*30)} 万两`:''}</div>
     <div class="btns"><button class="sm" ${!a.line||a.food>=FOOD_CAP-2?'disabled':''} onclick="doYunliang(${a.id})">急运粮 30 日（${fmtW(yunCost(a))} 万两）</button><button class="sm alt" onclick="doZhengliang(${a.id})" data-tip="zl">就地征粮</button></div>`;
   h+=`<div class="btns"><span class="m">军饷 月 ${fmtW(armyPay(a))} 万两${isGuest(a)?`（<span class="y" data-tip="guest">客兵行粮 ×1.25</span>）`:''}：</span>${PAYLV.map((p,i)=>`<button class="sm ${i===lv?'on':''}" onclick="setPayLv(${a.id},${i})" data-tip="pay${i}">${p.n}</button>`).join('')}</div>`;
