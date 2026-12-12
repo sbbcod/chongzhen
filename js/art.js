@@ -11,7 +11,8 @@ const ROBE={dl:'#2f5a4a',yd:'#3a3236',zd:'#7a4a1e',xq:'#8a2232',hg:'#4a2e5a',wd:
 const REAL_PORT={'袁崇焕':'yuan-chonghuan','孙承宗':'sun-chengzong','徐光启':'xu-guangqi','洪承畴':'hong-chengchou','史可法':'shi-kefa',
   '皇太极':'hong-taiji','努尔哈赤':'nurhaci','吴三桂':'wu-sangui','秦良玉':'qin-liangyu','孙传庭':'sun-chuanting'};
 function portraitURL(c){
-  if(c&&c.emperor)return'assets/portraits/chongzhen.jpg';   // 清代绣像（无存世宫廷像）
+  if(c&&c.emperor&&typeof paintEmperor==='function'){const ag=G?G.y-1611:17,k='御容|'+[20,26,27,30,31].filter(t=>ag>=t).length;   // 天子御容另画
+    if(!PORT_CACHE.has(k))PORT_CACHE.set(k,paintEmperor(ag));return PORT_CACHE.get(k);}
   if(c&&!c.emperor&&REAL_PORT[c.n])return`assets/portraits/${REAL_PORT[c.n]}.jpg`;
   const age=c.emperor?(G?G.y-1611:17):(G?G.y-c.born:40);
   const ageBand=age<32?0:age<45?1:age<56?2:age<66?3:4;
